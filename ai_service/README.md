@@ -85,6 +85,16 @@ Create `ai_service/backend/.env` from `ai_service/backend/.env.example`.
 | `DID_API_KEY`           | Optional                                        | D-ID avatar rendering is unavailable                   |
 | `DID_API_URL`           | Optional                                        | Uses the service default when omitted                  |
 | `DID_SOURCE_URL`        | Optional                                        | D-ID rendering falls back to the local FFmpeg renderer |
+| `DID_API_URL`           | Optional                                        | Uses the service default when omitted                  |
+| `DID_SOURCE_URL`        | Optional                                        | D-ID rendering falls back to the local FFmpeg renderer |
+| `APP_ENV`               | Optional                                        | Defaults to `development`; use `production` for deployment |
+| `ALLOWED_ORIGINS`       | Required in production; optional in development | Comma-separated frontend origins; development defaults to localhost ports 5173 and 5174 |
+For production deployments, set `APP_ENV=production` and configure `ALLOWED_ORIGINS` with the exact frontend origins allowed to access the AI service. Separate multiple origins with commas, for example:
+
+```env
+APP_ENV=production
+ALLOWED_ORIGINS=https://your-student-site.com,https://your-admin-site.com
+
 
 Setup output reports only variable names and `<configured>` markers. Do not commit `.env` files or share credential values.
 

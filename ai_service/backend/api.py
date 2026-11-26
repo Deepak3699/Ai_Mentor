@@ -25,6 +25,7 @@ from groq import Groq
 from cachetools import TTLCache
 from subtitles import write_subtitles
 from config import (
+    ALLOWED_ORIGINS,
     GEMINI_API_KEY,
     GEMINI_MODEL,
     GROQ_API_KEY,
@@ -144,7 +145,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
