@@ -1,9 +1,5 @@
 import { Lesson } from "../models/index.js";
-import {
-  persistSummary,
-  requestSummary,
-  SummaryServiceError,
-} from "../services/summaryService.js";
+import { persistSummary, requestSummary, SummaryServiceError } from "../services/summaryService.js";
 
 const MAX_TOPIC_LENGTH = 200;
 

@@ -83,15 +83,12 @@ export const requestSummary = async (
   const timeout = setTimeout(() => abortFor("PROVIDER_TIMEOUT"), effectiveTimeout);
 
   try {
-    const response = await fetchImpl(
-      `${String(serviceUrl).replace(/\/+$/, "")}/generate-summary`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify({ topic }),
-        signal: controller.signal,
-      },
-    );
+    const response = await fetchImpl(`${String(serviceUrl).replace(/\/+$/, "")}/generate-summary`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify({ topic }),
+      signal: controller.signal,
+    });
 
     if (response.status === 401 || response.status === 403) {
       throw new SummaryServiceError("PROVIDER_AUTHENTICATION", 502);
