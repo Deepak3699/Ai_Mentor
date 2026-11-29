@@ -15,6 +15,7 @@ from backend.schemas.lessons import (
     QuizResponse,
     SyllabusRequest,
 )
+from backend.schemas.summary import SummaryRequest, SummaryResponse
 from backend.services.providers.base import (
     UNTRUSTED_INPUT_INSTRUCTION,
     serialize_user_data,
@@ -247,6 +248,64 @@ def generate_flashcards(data: FlashcardRequest) -> list[Flashcard]:
             )
 
     raise HTTPException(status_code=503, detail="Failed to generate flashcards")
+
+
+def generate_summary(data: SummaryRequest) -> SummaryResponse:
+    """Generate an introduction and key concepts using Gemini with Groq fallback."""
+    system_instruction = f"""
+    {UNTRUSTED_INPUT_INSTRUCTION}
+
+    Write a lesson summary for the topic in the JSON data. Respond with ONLY a
+    valid JSON object, without markdown or code fences, using this structure:
+    {{
+      "introduction": "A clear introduction paragraph of 3 to 5 sentences.",
+      "key_concepts": ["Concept 1", "Concept 2"]
+    }}
+
+    Provide 5 to 8 key concepts. Each key concept must be a short, distinct
+    phrase or a single sentence. Do not include any other fields.
+    """
+    user_data = {"topic": data.topic}
+
+    for attempt in range(2):
+        try:
+            log_event("RUN", "Generating summary", attempt=f"{attempt + 1}/2")
+            try:
+                response = generate_gemini_content(system_instruction, user_data)
+                text = response.text.strip()
+            except Exception as gemini_error:
+                log_event(
+                    "WARN",
+                    "Gemini summary generation failed",
+                    error=short_error(gemini_error),
+                )
+                if not get_groq_client():
+                    raise
+                groq_response = generate_groq_content(
+                    system_instruction,
+                    user_data,
+                    max_tokens=1500,
+                    temperature=0.4,
+                )
+                text = groq_response.choices[0].message.content.strip()
+
+            if text.startswith("```"):
+                text = text.split("\n", 1)[-1]
+                if text.endswith("```"):
+                    text = text[:-3]
+
+            summary = SummaryResponse.model_validate(json.loads(text.strip()))
+            log_event("OK", "Summary generated and validated")
+            return summary
+        except Exception as error:
+            log_event(
+                "WARN",
+                "Summary generation attempt failed",
+                attempt=attempt + 1,
+                error=short_error(error),
+            )
+
+    raise HTTPException(status_code=503, detail="Failed to generate summary")
 
 
 def explain_code(data: ExplainCodeRequest) -> dict[str, Any]:
