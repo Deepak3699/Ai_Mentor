@@ -15,7 +15,14 @@ const MESSAGES = {
   malformed_response: "The AI Assistant couldn't generate a response. Please try again.",
 };
 
-export const askAssistantAI = async ({ context, message, history = [], requestId }) => {
+export const askAssistantAI = async ({
+  context,
+  message,
+  history = [],
+  requestId,
+  courseId,
+  userId,
+}) => {
   const url = process.env.AI_SERVICE_URL;
   const key = process.env.AI_SERVICE_KEY;
 
@@ -34,7 +41,13 @@ export const askAssistantAI = async ({ context, message, history = [], requestId
         "Content-Type": "application/json",
         "x-service-key": key,
       },
-      body: JSON.stringify({ message, history, context }),
+      body: JSON.stringify({
+        message,
+        history,
+        context,
+        ...(courseId !== undefined ? { courseId } : {}),
+        ...(userId !== undefined ? { userId } : {}),
+      }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
 

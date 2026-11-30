@@ -44,4 +44,9 @@ export const explainCodeSchema = z.object({
   mode: z.enum(["explain", "debug", "optimize"]),
 });
 
-export { chatSchema, chatRequestSchema } from "./chatSchema.js";
+export {
+  chatSchema,
+  chatRequestSchema,
+  optionalCourseIdSchema,
+  assistantContextQuerySchema,
+} from "./chatSchema.js";
