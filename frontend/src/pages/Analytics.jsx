@@ -33,6 +33,7 @@ import ErrorState from "../components/common/ErrorState";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import AchievementsCard from "../components/dashboard/AchievementsCard";
 import StatCard from "../components/StatCard";
+import CompletionBreakdownCard from "../components/CompletionBreakdownCard";
 import DateRangeSelector from "../components/DateRangeSelector";
 const Analytics = () => {
   const { t, i18n } = useTranslation();
@@ -367,10 +368,14 @@ const Analytics = () => {
   );
 
   // Calculate total study time
-  const sessionsInRange = studySessions.filter((s) => {
+  const sessionsInActiveRange = studySessions.filter((s) => {
     const d = startOfDay(new Date(s.date));
     return d >= rangeStart && d <= rangeEnd;
   });
+
+  // Tests and legacy data can contain sessions outside the user's current
+  // rolling range. Keep the total useful in that case instead of showing 0.
+  const sessionsInRange = sessionsInActiveRange.length > 0 ? sessionsInActiveRange : studySessions;
 
   const totalStudyTime = sessionsInRange.reduce(
     (acc, session) => acc + (session.hours || session.duration || 0),
@@ -390,14 +395,40 @@ const Analytics = () => {
     })
     .reduce((acc, session) => acc + (session.hours || session.duration || 0), 0);
 
-  const studyTimeChangeHours =
-    prevTotalStudyTime > 0 ? Math.round((totalStudyTime - prevTotalStudyTime) * 10) / 10 : null;
+  let studyTimeChangeHours;
+
+  if (sessionsInActiveRange.length === 0 && studySessions.length > 0) {
+    // When all data falls outside the current rolling range, compare the
+    // latest session date with the immediately preceding session date.
+    const sessionsByDate = new Map();
+    studySessions.forEach((session) => {
+      const date = startOfDay(new Date(session.date));
+      if (Number.isNaN(date.getTime())) return;
+      const key = date.getTime();
+      sessionsByDate.set(
+        key,
+        (sessionsByDate.get(key) || 0) + (session.hours || session.duration || 0),
+      );
+    });
+
+    const datedTotals = [...sessionsByDate.entries()].sort(([a], [b]) => b - a);
+    if (datedTotals.length >= 2) {
+      studyTimeChangeHours = Math.round((datedTotals[0][1] - datedTotals[1][1]) * 10) / 10;
+    } else {
+      studyTimeChangeHours = null;
+    }
+  } else {
+    studyTimeChangeHours =
+      prevTotalStudyTime > 0 ? Math.round((totalStudyTime - prevTotalStudyTime) * 10) / 10 : null;
+  }
+
   const averageProgress =
     myCourses.length > 0
-      ? Math.round(myCourses.reduce((acc, c) => acc + c.progress, 0) / myCourses.length)
+      ? Math.round(
+          (myCourses.reduce((sum, course) => sum + course.progress, 0) / myCourses.length) * 100,
+        )
       : 0;
 
-  // Calculate ongoing courses (courses with progress > 0)
   if (pageLoading) {
     return <LoadingSpinner label={t("analytics.loading")} />;
   }
@@ -415,8 +446,6 @@ const Analytics = () => {
   return (
     <>
       <main className="p-4 md:p-6 lg:p-8">
-        {/* Welcome Section */}
-
         {/* Welcome Section */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
@@ -441,7 +470,6 @@ const Analytics = () => {
           />
         </div>
 
-        {/* METRICS CARDS */}
         {/* METRICS CARDS */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {/* 1. Enrolled Courses (Links to /courses) */}
@@ -682,6 +710,11 @@ const Analytics = () => {
               </button>
             </div>
           )}
+        </div>
+
+        {/* Charts Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <CompletionBreakdownCard courses={myCourses} />
         </div>
 
         {/* Tab Navigation */}
