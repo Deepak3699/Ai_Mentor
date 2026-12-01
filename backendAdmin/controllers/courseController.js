@@ -1,6 +1,6 @@
 import { Course, AdminNotification, Module, Lesson, User } from "../models/index.js";
 import { Op, Sequelize } from "sequelize";
-import { generateCourseSyllabus } from "./syllabusController.js";
+import { generateCourseSyllabus, streamCourseSyllabus } from "./syllabusController.js";
 import { sendServerError } from "../utils/apiError.js";
 
 // Valid status values
@@ -314,4 +314,4 @@ export const getCourseSyllabus = async (req, res) => {
   }
 };
 
-export { generateCourseSyllabus };
+export { generateCourseSyllabus, streamCourseSyllabus };

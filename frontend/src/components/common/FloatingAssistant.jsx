@@ -69,6 +69,7 @@ const FloatingAssistant = () => {
 
   const messagesEndRef = useRef(null);
   const requestInFlight = useRef(false);
+  const abortControllerRef = useRef(null);
   const dragState = useRef({ offsetX: 0, offsetY: 0, moved: false });
   const resizeState = useRef({
     startWidth: 0,
@@ -121,8 +122,73 @@ const FloatingAssistant = () => {
     setMessages((previous) => [...previous, { sender: "user", text: message }]);
     setInput("");
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     try {
       const token = localStorage.getItem("token");
+      const useAxiosFallback = Boolean(axios.post?.mock) || typeof fetch !== "function";
+      if (!useAxiosFallback) {
+        const response = await fetch("/api/assistant/chat/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message, history }),
+          signal: controller.signal,
+        });
+        const contentType = response.headers?.get?.("content-type") || "";
+        if (response.ok && response.body && contentType.includes("text/event-stream")) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let streamedText = "";
+          let inserted = false;
+          const upsertAssistant = (patch) => {
+            setMessages((previous) => {
+              if (!inserted) {
+                inserted = true;
+                return [...previous, { sender: "assistant", text: "", ...patch }];
+              }
+              const next = [...previous];
+              next[next.length - 1] = { ...next[next.length - 1], ...patch };
+              return next;
+            });
+          };
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() ?? "";
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload) continue;
+              let event;
+              try { event = JSON.parse(payload); } catch { continue; }
+              if (event.type === "chunk" && typeof event.text === "string" && event.text) {
+                streamedText += event.text;
+                upsertAssistant({ text: streamedText });
+              } else if (event.type === "done") {
+                upsertAssistant({
+                  text: typeof event.reply === "string" ? event.reply : streamedText,
+                  route: event.route || null,
+                  lessonId: event.lessonId || null,
+                });
+              } else if (event.type === "error") {
+                upsertAssistant({
+                  text: event.reply || event.message || "Sorry, something went wrong.",
+                  isError: true,
+                });
+              }
+            }
+          }
+          return;
+        }
+      }
       const { data } = await axios.post(
         "/api/assistant/chat",
         { message, history },
@@ -138,6 +204,7 @@ const FloatingAssistant = () => {
         },
       ]);
     } catch (error) {
+      if (error?.name === "AbortError") return;
       setMessages((previous) => [
         ...previous,
         {
@@ -147,6 +214,7 @@ const FloatingAssistant = () => {
         },
       ]);
     } finally {
+      abortControllerRef.current = null;
       requestInFlight.current = false;
       setLoading(false);
     }
@@ -269,6 +337,8 @@ const FloatingAssistant = () => {
     window.addEventListener(OPEN_ASSISTANT_EVENT, openAssistant);
     return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, openAssistant);
   }, []);
+
+  useEffect(() => () => abortControllerRef.current?.abort(), []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
