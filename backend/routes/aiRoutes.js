@@ -13,141 +13,140 @@ const router = express.Router();
 
 import { getAiServiceHeaders } from "../utils/aiService.js";
 
-router.post("/generate-video", protect, validate(generateVideoSchema), async (req, res) => {
-  try {
-    const { courseId, lessonId, celebrity } = req.body;
+router.post(
+  "/generate-video",
+  protect,
+  validate(generateVideoSchema),
+  async (req, res) => {
+    try {
+      const { courseId, lessonId, celebrity } = req.body;
 
-    // 🔐 Check purchase
-    const purchasedCourse = req.user.purchasedCourses.find(
-      (c) => Number(c.courseId) === Number(courseId)
-    );
-
-    if (!purchasedCourse) {
-      return res.status(403).json({ message: "Course not purchased" });
-    }
-
-    // 🕵️ Check Cache First
-    const cachedVideo = await AIVideo.findOne({
-      where: {
-        courseId: Number(courseId),
-        lessonId: String(lessonId),
-        celebrity: String(celebrity).toLowerCase(),
-      },
-    });
-
-    if (cachedVideo) {
-      let parsedUrl;
-      try {
-        parsedUrl = new URL(cachedVideo.videoUrl);
-      } catch {
-        parsedUrl = null;
-      }
-      if (
-        parsedUrl &&
-        parsedUrl.protocol === "https:" &&
-        parsedUrl.hostname.endsWith("res.cloudinary.com")
-      ) {
-        return res.json({
-          videoUrl: cachedVideo.videoUrl,
-          transcriptName: cachedVideo.transcriptName,
-          jobId: cachedVideo.jobId,
-          cached: true,
-        });
-      }
-
-      const filename = cachedVideo.videoUrl.split("/").pop();
-
-      const videoCheck = await fetch(
-        `${process.env.AI_SERVICE_URL}/video-stream/${filename}`,
-        { method: "HEAD",
-          headers: getAiServiceHeaders()
-         }   // lightweight check
+      // 🔐 Check purchase
+      const purchasedCourse = req.user.purchasedCourses.find(
+        (c) => Number(c.courseId) === Number(courseId),
       );
 
-      if (!videoCheck.ok) {
-        console.log("⚠️ Cached video missing. Removing from DB...");
-
-        await cachedVideo.destroy();  // delete bad cache
-
-      } else {
-        console.log("✅ Cached video verified.");
-
-        return res.json({
-          videoUrl: cachedVideo.videoUrl,
-          transcriptName: cachedVideo.transcriptName,
-          jobId: cachedVideo.jobId,
-          cached: true,
-        });
+      if (!purchasedCourse) {
+        return res.status(403).json({ message: "Course not purchased" });
       }
+
+      // 🕵️ Check Cache First
+      const cachedVideo = await AIVideo.findOne({
+        where: {
+          courseId: Number(courseId),
+          lessonId: String(lessonId),
+          celebrity: String(celebrity).toLowerCase(),
+        },
+      });
+
+      if (cachedVideo) {
+        let parsedUrl;
+        try {
+          parsedUrl = new URL(cachedVideo.videoUrl);
+        } catch {
+          parsedUrl = null;
+        }
+        if (
+          parsedUrl &&
+          parsedUrl.protocol === "https:" &&
+          parsedUrl.hostname.endsWith("res.cloudinary.com")
+        ) {
+          return res.json({
+            videoUrl: cachedVideo.videoUrl,
+            transcriptName: cachedVideo.transcriptName,
+            jobId: cachedVideo.jobId,
+            cached: true,
+          });
+        }
+
+        const filename = cachedVideo.videoUrl.split("/").pop();
+
+        const videoCheck = await fetch(
+          `${process.env.AI_SERVICE_URL}/video-stream/${filename}`,
+          {
+            method: "HEAD",
+            headers: getAiServiceHeaders(),
+          }, // lightweight check
+        );
+
+        if (!videoCheck.ok) {
+          console.log("⚠️ Cached video missing. Removing from DB...");
+
+          await cachedVideo.destroy(); // delete bad cache
+        } else {
+          console.log("✅ Cached video verified.");
+
+          return res.json({
+            videoUrl: cachedVideo.videoUrl,
+            transcriptName: cachedVideo.transcriptName,
+            jobId: cachedVideo.jobId,
+            cached: true,
+          });
+        }
+      }
+
+      // Get titles from JSON
+      const titles = await getCourseAndLessonTitles(courseId, lessonId);
+
+      if (!titles) {
+        return res.status(404).json({ message: "Invalid course or lesson" });
+      }
+
+      const { courseTitle, lessonTitle } = titles;
+
+      const userPreferencesRecord = await Preferences.findOne({
+        where: { user_id: req.user.id }, // 👈 FIX
+      });
+
+      const userPreferences = userPreferencesRecord
+        ? userPreferencesRecord.toJSON()
+        : null;
+
+      // Added to queue instead of blocking the request
+      //     const job = await videoQueue.add("generate-video", {
+      //       courseId,
+      //       lessonId,
+      //       celebrity,
+      //       courseTitle,
+      //       lessonTitle,
+      //       userPreferences,
+      //     });
+      //
+      //     console.log(`📥 Job added to queue: ${job.id}`);
+      //
+      //     res.json({
+      //       jobId: job.id,
+      //       status: "processing",
+      //       message: "Video generation started",
+      //     });
+
+      // Temporary fallback response since videoQueue is disabled
+      const response = await fetch(`${process.env.AI_SERVICE_URL}/generate`, {
+        method: "POST",
+        headers: getAiServiceHeaders({
+          "Content-Type": "application/json",
+        }),
+        body: JSON.stringify({
+          course: courseTitle,
+          topic: lessonTitle,
+          celebrity,
+          preferences: userPreferences,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("AI service request failed");
+      }
+
+      const data = await response.json();
+
+      return res.json(data);
+    } catch (error) {
+      console.error("AI GENERATE ERROR:", error);
+      res.status(500).json({ message: "Failed to generate AI video" });
     }
-
-
-    // Get titles from JSON
-    const titles = await getCourseAndLessonTitles(courseId, lessonId);
-
-    if (!titles) {
-      return res.status(404).json({ message: "Invalid course or lesson" });
-    }
-
-    const { courseTitle, lessonTitle } = titles;
-
-    const userPreferencesRecord = await Preferences.findOne({
-      where: { user_id: req.user.id }   // 👈 FIX
-    });
-
-    const userPreferences = userPreferencesRecord
-      ? userPreferencesRecord.toJSON()
-      : null;
-
-  
-    // Added to queue instead of blocking the request
-//     const job = await videoQueue.add("generate-video", {
-//       courseId,
-//       lessonId,
-//       celebrity,
-//       courseTitle,
-//       lessonTitle,
-//       userPreferences,
-//     });
-//
-//     console.log(`📥 Job added to queue: ${job.id}`);
-//
-//     res.json({
-//       jobId: job.id,
-//       status: "processing",
-//       message: "Video generation started",
-//     });
-       
-    // Temporary fallback response since videoQueue is disabled
-   const response = await fetch(
-  `${process.env.AI_SERVICE_URL}/generate`,
-  {
-    method: "POST",
-    headers: getAiServiceHeaders({
-      "Content-Type": "application/json",
-    }),
-    body: JSON.stringify({
-      course: courseTitle,
-      topic: lessonTitle,
-      celebrity,
-      preferences: userPreferences,
-    }),
-  }
+  },
 );
-
-if (!response.ok) {
-  throw new Error("AI service request failed");
-}
-
-const data = await response.json();
-
-return res.json(data);
-
-  } catch (error) {
-    console.error("AI GENERATE ERROR:", error);
-    res.status(500).json({ message: "Failed to generate AI video" });
-  }
-});
 
 // ----------------------------------------------------
 // Proxy Transcript Content from Python
@@ -168,7 +167,7 @@ router.get("/transcript/:filename", async (req, res) => {
 
     const pythonTranscriptUrl = `${process.env.AI_SERVICE_URL}/transcript/${filename}`;
     const response = await fetch(pythonTranscriptUrl, {
-      headers: getAiServiceHeaders()
+      headers: getAiServiceHeaders(),
     });
 
     if (!response.ok) {
@@ -185,7 +184,6 @@ router.get("/transcript/:filename", async (req, res) => {
     }
 
     res.json(data);
-
   } catch (error) {
     console.error("❌ Transcript Proxy Error:", error.message);
     res.status(500).json({ error: "Failed to load transcript" });
@@ -195,9 +193,12 @@ router.get("/transcript/:filename", async (req, res) => {
 router.get("/status/:jobId", protect, async (req, res) => {
   try {
     const { jobId } = req.params;
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${jobId}`, {
-      headers: getAiServiceHeaders()
-    });
+    const response = await fetch(
+      `${process.env.AI_SERVICE_URL}/status/${jobId}`,
+      {
+        headers: getAiServiceHeaders(),
+      },
+    );
 
     if (!response.ok) {
       return res.status(404).json({ status: "not_found" });
@@ -210,13 +211,18 @@ router.get("/status/:jobId", protect, async (req, res) => {
       try {
         const updated = await AIVideo.update(
           { videoUrl: data.cloudinary_url },
-          { where: { jobId: String(jobId) } }
+          { where: { jobId: String(jobId) } },
         );
         if (updated[0] > 0) {
-          console.log(`☁️ AIVideo DB updated with Cloudinary URL for jobId: ${jobId}`);
+          console.log(
+            `☁️ AIVideo DB updated with Cloudinary URL for jobId: ${jobId}`,
+          );
         }
       } catch (dbErr) {
-        console.error("⚠️ Failed to update AIVideo with Cloudinary URL:", dbErr.message);
+        console.error(
+          "⚠️ Failed to update AIVideo with Cloudinary URL:",
+          dbErr.message,
+        );
       }
     }
 
@@ -241,7 +247,7 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
 
     // 🔐 The user must be enrolled in the course named in the URL
     const isEnrolled = (req.user.purchasedCourses || []).some(
-      (c) => Number(c.courseId) === numericCourseId
+      (c) => Number(c.courseId) === numericCourseId,
     );
 
     if (!isEnrolled) {
@@ -263,10 +269,9 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
       return res.status(404).json({ error: "Video not found" });
     }
 
-    const pythonVideoUrl =
-      `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(filename)}`;
+    const pythonVideoUrl = `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(filename)}`;
 
-    const response = await fetch(pythonVideoUrl,{
+    const response = await fetch(pythonVideoUrl, {
       headers: getAiServiceHeaders(),
     });
 
@@ -286,7 +291,6 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
       res.write(value);
     }
     res.end();
-
   } catch (error) {
     console.error("❌ Proxy Error:", error.message);
     res.status(500).json({

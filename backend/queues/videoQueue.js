@@ -17,9 +17,14 @@ async function processNext() {
 
   try {
     const {
-      courseId, lessonId, celebrity,
-      courseTitle, lessonTitle,
-      userPreferences, resolve, reject,
+      courseId,
+      lessonId,
+      celebrity,
+      courseTitle,
+      lessonTitle,
+      userPreferences,
+      resolve,
+      reject,
     } = job;
 
     const response = await fetch(`${AI_SERVICE_URL}/generate`, {
@@ -43,17 +48,16 @@ async function processNext() {
 
     // Save DB record immediately with jobId so status route can update it later
     await AIVideo.create({
-      courseId:      Number(courseId),
-      lessonId:      String(lessonId),
-      celebrity:     String(celebrity).toLowerCase(),
-      videoUrl:      "",          // will be updated by status route when Cloudinary URL is ready
+      courseId: Number(courseId),
+      lessonId: String(lessonId),
+      celebrity: String(celebrity).toLowerCase(),
+      videoUrl: "", // will be updated by status route when Cloudinary URL is ready
       transcriptName: data.text_file || null,
-      jobId:         String(data.jobId),
+      jobId: String(data.jobId),
     });
 
     // Resolve with the jobId — frontend will poll /api/ai/status/:jobId
     resolve({ id: String(data.jobId) });
-
   } catch (err) {
     job.reject(err);
   } finally {
