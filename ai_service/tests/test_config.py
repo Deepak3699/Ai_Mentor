@@ -56,9 +56,7 @@ def test_get_model_config_accepts_custom_environment_value(monkeypatch):
 
 
 @pytest.mark.parametrize("value", ["", "   ", "\t"])
-def test_get_model_config_uses_default_for_empty_or_whitespace_values(
-    monkeypatch, value
-):
+def test_get_model_config_uses_default_for_empty_or_whitespace_values(monkeypatch, value):
     config = import_config(monkeypatch)
     monkeypatch.setenv("TEST_MODEL", value)
 

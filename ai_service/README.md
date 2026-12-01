@@ -229,6 +229,22 @@ ai_service\.venv\Scripts\python.exe -m pytest -q ai_service/tests
 
 For API exploration, start the service and open the FastAPI documentation at `http://127.0.0.1:8000/docs`.
 
+### Python lint and formatting
+
+Install Ruff and run the same checks used by CI from the repository root:
+
+```bash
+python -m pip install ruff==0.17.6
+python -m ruff check ai_service
+python -m ruff format --check ai_service
+```
+
+To automatically format Python files:
+
+```bash
+python -m ruff format ai_service
+```
+
 ## Troubleshooting
 
 | Problem                                | Resolution                                                                                                             |

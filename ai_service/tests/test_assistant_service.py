@@ -22,19 +22,19 @@ def test_assistant_sends_structured_history_and_context():
         candidates=[],
     )
 
-    with patch.object(
-        assistant_service,
-        "GEMINI_API_KEY",
-        "test-key",
-    ), patch.object(
-        assistant_service,
-        "generate_gemini_chat_content",
-        return_value=response,
-    ) as mock_gemini:
-
-        result = assistant_service.generate_assistant_response(
-            create_request()
-        )
+    with (
+        patch.object(
+            assistant_service,
+            "GEMINI_API_KEY",
+            "test-key",
+        ),
+        patch.object(
+            assistant_service,
+            "generate_gemini_chat_content",
+            return_value=response,
+        ) as mock_gemini,
+    ):
+        result = assistant_service.generate_assistant_response(create_request())
 
     assert result["reply"] == "Python loops repeat instructions."
     assert result["error"] is None
@@ -55,19 +55,19 @@ def test_assistant_extracts_navigation_route():
         candidates=[],
     )
 
-    with patch.object(
-        assistant_service,
-        "GEMINI_API_KEY",
-        "test-key",
-    ), patch.object(
-        assistant_service,
-        "generate_gemini_chat_content",
-        return_value=response,
+    with (
+        patch.object(
+            assistant_service,
+            "GEMINI_API_KEY",
+            "test-key",
+        ),
+        patch.object(
+            assistant_service,
+            "generate_gemini_chat_content",
+            return_value=response,
+        ),
     ):
-
-        result = assistant_service.generate_assistant_response(
-            create_request()
-        )
+        result = assistant_service.generate_assistant_response(create_request())
 
     assert result["reply"] == "Opening your dashboard."
     assert result["route"] == "/dashboard"
@@ -76,38 +76,38 @@ def test_assistant_extracts_navigation_route():
 def test_assistant_handles_empty_gemini_response():
     response = SimpleNamespace(text="", candidates=[])
 
-    with patch.object(
-        assistant_service,
-        "GEMINI_API_KEY",
-        "test-key",
-    ), patch.object(
-        assistant_service,
-        "generate_gemini_chat_content",
-        return_value=response,
+    with (
+        patch.object(
+            assistant_service,
+            "GEMINI_API_KEY",
+            "test-key",
+        ),
+        patch.object(
+            assistant_service,
+            "generate_gemini_chat_content",
+            return_value=response,
+        ),
     ):
-
-        result = assistant_service.generate_assistant_response(
-            create_request()
-        )
+        result = assistant_service.generate_assistant_response(create_request())
 
     assert result["error"] == "malformed_response"
     assert result["route"] is None
 
 
 def test_assistant_handles_gemini_timeout():
-    with patch.object(
-        assistant_service,
-        "GEMINI_API_KEY",
-        "test-key",
-    ), patch.object(
-        assistant_service,
-        "generate_gemini_chat_content",
-        side_effect=TimeoutError(),
+    with (
+        patch.object(
+            assistant_service,
+            "GEMINI_API_KEY",
+            "test-key",
+        ),
+        patch.object(
+            assistant_service,
+            "generate_gemini_chat_content",
+            side_effect=TimeoutError(),
+        ),
     ):
-
-        result = assistant_service.generate_assistant_response(
-            create_request()
-        )
+        result = assistant_service.generate_assistant_response(create_request())
 
     assert result["error"] == "timeout"
     assert result["route"] is None
@@ -120,19 +120,19 @@ def test_assistant_handles_blocked_response():
         candidates=[candidate],
     )
 
-    with patch.object(
-        assistant_service,
-        "GEMINI_API_KEY",
-        "test-key",
-    ), patch.object(
-        assistant_service,
-        "generate_gemini_chat_content",
-        return_value=response,
+    with (
+        patch.object(
+            assistant_service,
+            "GEMINI_API_KEY",
+            "test-key",
+        ),
+        patch.object(
+            assistant_service,
+            "generate_gemini_chat_content",
+            return_value=response,
+        ),
     ):
-
-        result = assistant_service.generate_assistant_response(
-            create_request()
-        )
+        result = assistant_service.generate_assistant_response(create_request())
 
     assert result["error"] is None
     assert result["route"] is None

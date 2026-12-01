@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import ast
 import sys
 from pathlib import Path
@@ -21,15 +22,12 @@ GEMINI_PATH = BACKEND_PATH / "services" / "providers" / "gemini_provider.py"
 SCHEMA_TREE = ast.parse(SCHEMA_PATH.read_text(encoding="utf-8"))
 GEMINI_SOURCE = GEMINI_PATH.read_text(encoding="utf-8")
 SOURCE = "\n".join(
-    path.read_text(encoding="utf-8")
-    for path in [*ENDPOINTS_PATH.glob("*.py"), GEMINI_PATH]
+    path.read_text(encoding="utf-8") for path in [*ENDPOINTS_PATH.glob("*.py"), GEMINI_PATH]
 )
 
 EXPLANATION_RESPONSE = {
     "summary": "Returns a greeting.",
-    "explanation": [
-        {"line": 1, "code": 'print("hello")', "explanation": "Prints a greeting."}
-    ],
+    "explanation": [{"line": 1, "code": 'print("hello")', "explanation": "Prints a greeting."}],
     "issues": [],
     "suggested_code": "",
     "time_complexity": "O(1)",
@@ -56,12 +54,12 @@ def client():
 
 
 def class_fields(name):
-    node = next(
-        n
-        for n in SCHEMA_TREE.body
-        if isinstance(n, ast.ClassDef) and n.name == name
-    )
-    return {n.target.id for n in node.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
+    node = next(n for n in SCHEMA_TREE.body if isinstance(n, ast.ClassDef) and n.name == name)
+    return {
+        n.target.id
+        for n in node.body
+        if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)
+    }
 
 
 def route_map():
@@ -87,7 +85,14 @@ def route_map():
 
 def test_request_models_expose_required_contract_fields():
     assert {"course", "topic", "celebrity"} <= class_fields("LessonRequest")
-    assert {"preferences", "voice_id", "gender", "language", "speech_rate", "speech_pitch"} <= class_fields("LessonRequest")
+    assert {
+        "preferences",
+        "voice_id",
+        "gender",
+        "language",
+        "speech_rate",
+        "speech_pitch",
+    } <= class_fields("LessonRequest")
     assert class_fields("SyllabusRequest") == {"course_title", "category"}
     assert class_fields("QuizRequest") == {"lesson"}
 
@@ -179,9 +184,7 @@ def test_explain_code_provider_failure_returns_safe_error(client, monkeypatch):
     )
 
     assert response.status_code == 502
-    assert response.json() == {
-        "detail": "Both AI providers failed to analyze the code."
-    }
+    assert response.json() == {"detail": "Both AI providers failed to analyze the code."}
     assert api_key_sentinel not in response.text
 
 
@@ -199,9 +202,7 @@ def test_generate_flashcards_rejects_out_of_range_count(client, count):
     "transcript",
     ["x" * 30001, None, {"text": "A lesson transcript."}],
 )
-def test_generate_flashcards_rejects_oversized_or_malformed_transcript(
-    client, transcript
-):
+def test_generate_flashcards_rejects_oversized_or_malformed_transcript(client, transcript):
     response = client.post(
         "/generate-flashcards",
         json={"transcript": transcript, "count": 5},

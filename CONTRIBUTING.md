@@ -289,6 +289,9 @@ For AI service changes, run the Python tests from `ai_service/`:
 ```bash
 cd ai_service
 python -m pytest
+python -m pip install ruff==0.17.6
+python -m ruff check .
+python -m ruff format --check .
 ```
 
 For frontend changes, run the production build for the affected application:

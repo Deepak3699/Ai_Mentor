@@ -36,9 +36,7 @@ def compute_cache_key(data: LessonRequest) -> str:
             "speech_rate": data.speech_rate,
             "speech_pitch": data.speech_pitch,
             "preferences": (
-                data.preferences.model_dump(exclude_none=True)
-                if data.preferences
-                else None
+                data.preferences.model_dump(exclude_none=True) if data.preferences else None
             ),
         },
         sort_keys=True,
@@ -72,9 +70,7 @@ def queue_job(base_filename: str, cache_key: str | None = None, force: bool = Fa
     job_status[base_filename] = {
         "status": "queued",
         "meta": {
-            "timestamps": {
-                "queued_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
-            }
+            "timestamps": {"queued_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
         },
     }
     active_jobs.add(base_filename)
@@ -112,9 +108,9 @@ def init_job_processing(base_filename: str) -> None:
             job_status[base_filename]["meta"] = {"timestamps": {}}
         if "timestamps" not in job_status[base_filename]["meta"]:
             job_status[base_filename]["meta"]["timestamps"] = {}
-        job_status[base_filename]["meta"]["timestamps"]["started_at"] = (
-            datetime.datetime.now(datetime.timezone.utc).isoformat()
-        )
+        job_status[base_filename]["meta"]["timestamps"]["started_at"] = datetime.datetime.now(
+            datetime.timezone.utc
+        ).isoformat()
 
 
 def mark_job_failed(
@@ -176,9 +172,7 @@ def mark_job_ready(
             timestamps = meta.setdefault("timestamps", {})
             for key, val in meta_info.items():
                 meta[key] = val
-            timestamps["completed_at"] = datetime.datetime.now(
-                datetime.timezone.utc
-            ).isoformat()
+            timestamps["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
 def get_job_status(job_id: str) -> dict[str, Any]:

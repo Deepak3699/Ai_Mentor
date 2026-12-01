@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import json
 import os
 import sys
@@ -47,15 +48,19 @@ def test_generate_quiz_gemini_timeout_falls_back_to_groq():
         choices=[SimpleNamespace(message=SimpleNamespace(content=_quiz_json()))]
     )
 
-    with patch.object(
-        api.gemini_client.models,
-        "generate_content",
-        side_effect=TimeoutError("Gemini timed out"),
-    ) as gemini, patch.object(
-        api.groq_client.chat.completions,
-        "create",
-        return_value=groq_response,
-    ) as groq, patch("backend.main.check_ffmpeg", return_value=None):
+    with (
+        patch.object(
+            api.gemini_client.models,
+            "generate_content",
+            side_effect=TimeoutError("Gemini timed out"),
+        ) as gemini,
+        patch.object(
+            api.groq_client.chat.completions,
+            "create",
+            return_value=groq_response,
+        ) as groq,
+        patch("backend.main.check_ffmpeg", return_value=None),
+    ):
         with TestClient(api.app) as client:
             response = _post_generate_quiz(client)
 
@@ -70,15 +75,19 @@ def test_generate_quiz_gemini_timeout_falls_back_to_groq():
 def test_generate_quiz_both_provider_timeouts_return_empty_quiz():
     groq_timeout = APITimeoutError(request=httpx.Request("POST", "https://api.groq.com"))
 
-    with patch.object(
-        api.gemini_client.models,
-        "generate_content",
-        side_effect=TimeoutError("Gemini timed out"),
-    ) as gemini, patch.object(
-        api.groq_client.chat.completions,
-        "create",
-        side_effect=groq_timeout,
-    ) as groq, patch("backend.main.check_ffmpeg", return_value=None):
+    with (
+        patch.object(
+            api.gemini_client.models,
+            "generate_content",
+            side_effect=TimeoutError("Gemini timed out"),
+        ) as gemini,
+        patch.object(
+            api.groq_client.chat.completions,
+            "create",
+            side_effect=groq_timeout,
+        ) as groq,
+        patch("backend.main.check_ffmpeg", return_value=None),
+    ):
         with TestClient(api.app) as client:
             response = _post_generate_quiz(client)
 
@@ -91,14 +100,18 @@ def test_generate_quiz_both_provider_timeouts_return_empty_quiz():
 
 
 def test_generate_quiz_successful_gemini_response_contract_is_unchanged():
-    with patch.object(
-        api.gemini_client.models,
-        "generate_content",
-        return_value=SimpleNamespace(text=_quiz_json()),
-    ) as gemini, patch.object(
-        api.groq_client.chat.completions,
-        "create",
-    ) as groq, patch("backend.main.check_ffmpeg", return_value=None):
+    with (
+        patch.object(
+            api.gemini_client.models,
+            "generate_content",
+            return_value=SimpleNamespace(text=_quiz_json()),
+        ) as gemini,
+        patch.object(
+            api.groq_client.chat.completions,
+            "create",
+        ) as groq,
+        patch("backend.main.check_ffmpeg", return_value=None),
+    ):
         with TestClient(api.app) as client:
             response = _post_generate_quiz(client)
 

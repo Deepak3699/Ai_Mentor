@@ -23,16 +23,19 @@ def test_assistant_rejects_request_without_service_key():
 
 
 def test_assistant_accepts_valid_service_key():
-    with patch(
-        "backend.utils.service_auth.AI_SERVICE_KEY",
-        "test-secret",
-    ), patch(
-        "backend.api.v1.endpoints.assistant.generate_assistant_response",
-        return_value={
-            "reply": "Hello! How can I help?",
-            "route": None,
-            "error": None,
-        },
+    with (
+        patch(
+            "backend.utils.service_auth.AI_SERVICE_KEY",
+            "test-secret",
+        ),
+        patch(
+            "backend.api.v1.endpoints.assistant.generate_assistant_response",
+            return_value={
+                "reply": "Hello! How can I help?",
+                "route": None,
+                "error": None,
+            },
+        ),
     ):
         client = TestClient(create_app())
 
