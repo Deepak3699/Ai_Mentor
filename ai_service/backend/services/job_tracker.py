@@ -191,9 +191,22 @@ def get_job_status(job_id: str) -> dict[str, Any]:
 
 def get_transcript_content(base_dir: str, filename: str) -> dict[str, str]:
     """Read saved transcript content safely."""
-    file_path = os.path.join(base_dir, "outputs", "text", filename)
-    if os.path.exists(file_path):
-        with open(file_path, "r", encoding="utf-8") as f:
-            content = f.read()
-        return {"content": content}
+    if not isinstance(filename, str) or not re.fullmatch(r"[\w-]+\.txt", filename):
+        raise ValueError("Invalid transcript filename")
+
+    transcript_dir = os.path.realpath(
+        os.path.join(base_dir, "outputs", "text")
+    )
+    file_path = os.path.realpath(os.path.join(transcript_dir, filename))
+
+    try:
+        if os.path.commonpath([transcript_dir, file_path]) != transcript_dir:
+            raise ValueError("Invalid transcript filename")
+    except ValueError:
+        raise ValueError("Invalid transcript filename") from None
+
+    if os.path.isfile(file_path):
+        with open(file_path, "r", encoding="utf-8") as file:
+            return {"content": file.read()}
+
     return {"error": "Transcript not found"}
