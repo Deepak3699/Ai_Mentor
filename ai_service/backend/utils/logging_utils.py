@@ -14,9 +14,21 @@ logger = logging.getLogger(__name__)
 
 
 SAFE_LOG_FIELDS = {
-    "job", "correlation_id", "provider", "model", "stage", "status",
-    "configured", "words", "duration", "audio", "delivery",
-    "attempt", "code", "error", "failure",
+    "job",
+    "correlation_id",
+    "provider",
+    "model",
+    "stage",
+    "status",
+    "configured",
+    "words",
+    "duration",
+    "audio",
+    "delivery",
+    "attempt",
+    "code",
+    "error",
+    "failure",
 }
 SAFE_LOG_VALUES = {
     "provider": {"gemini", "groq"},
@@ -24,12 +36,24 @@ SAFE_LOG_VALUES = {
     "status": {"queued", "processing", "completed", "failed"},
     "configured": {"true", "false"},
     "delivery": {"cloud", "local"},
-    "error": {"provider_failed", "timeout", "missing_file",
-              "permission_denied", "subprocess_failed",
-              "invalid_data", "processing_error"},
-    "failure": {"provider_failed", "timeout", "missing_file",
-                "permission_denied", "subprocess_failed",
-                "invalid_data", "processing_error"},
+    "error": {
+        "provider_failed",
+        "timeout",
+        "missing_file",
+        "permission_denied",
+        "subprocess_failed",
+        "invalid_data",
+        "processing_error",
+    },
+    "failure": {
+        "provider_failed",
+        "timeout",
+        "missing_file",
+        "permission_denied",
+        "subprocess_failed",
+        "invalid_data",
+        "processing_error",
+    },
 }
 SAFE_MESSAGES = {
     "Log event omitted: invalid message",
@@ -83,6 +107,7 @@ SAFE_MESSAGES = {
     "Groq fallback lesson script generated",
 }
 
+
 def log_event(level: str, message: str, **details) -> None:
     """Log approved operational metadata only."""
     if not isinstance(message, str) or not message.isascii():
@@ -122,7 +147,12 @@ def log_event(level: str, message: str, **details) -> None:
         elif key in {"audio", "duration"}:
             if isinstance(value, str) and re.fullmatch(r"\\d+(?:\\.\\d+)?s", value):
                 safe_details[key] = value
-            elif key == "duration" and isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 86400:
+            elif (
+                key == "duration"
+                and isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and 0 <= value <= 86400
+            ):
                 safe_details[key] = value
         elif key == "model":
             if isinstance(value, str) and value in {
@@ -162,5 +192,7 @@ def short_error(error: Exception | str, limit: int = 180) -> str:
     if isinstance(error, OSError):
         return "processing_error"
     if isinstance(error, Exception):
-        return "provider_failed" if "provider" in type(error).__name__.lower() else "processing_error"
+        return (
+            "provider_failed" if "provider" in type(error).__name__.lower() else "processing_error"
+        )
     return "processing_error"

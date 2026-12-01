@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import sys
 from pathlib import Path
 
@@ -84,7 +85,10 @@ def test_voices_endpoint_applies_filters():
     import api
 
     assert ids(api.get_voices()["voices"]) == set(voices.VOICE_REGISTRY)
-    assert ids(api.get_voices(language="spanish")["voices"]) == {"es-ES-AlvaroNeural", "es-ES-ElviraNeural"}
+    assert ids(api.get_voices(language="spanish")["voices"]) == {
+        "es-ES-AlvaroNeural",
+        "es-ES-ElviraNeural",
+    }
     assert ids(api.get_voices(gender="female")["voices"]) == {
         k for k, v in voices.VOICE_REGISTRY.items() if v["gender"] == "Female"
     }

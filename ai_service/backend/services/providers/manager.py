@@ -5,7 +5,7 @@ import logging
 from typing import Any
 from fastapi import HTTPException
 
-from backend.config import GEMINI_MODEL, LLM_TIMEOUT_SECONDS
+from backend.config import LLM_TIMEOUT_SECONDS
 from backend.schemas.lessons import (
     ExplainCodeRequest,
     Flashcard,
@@ -15,19 +15,14 @@ from backend.schemas.lessons import (
     QuizResponse,
     SyllabusRequest,
 )
-from backend.services.providers.base import (
-    UNTRUSTED_INPUT_INSTRUCTION,
-    serialize_user_data,
-)
+from backend.services.providers.base import UNTRUSTED_INPUT_INSTRUCTION
+
 from backend.services.providers.gemini_provider import (
     GeminiProvider,
-    gemini_client,
     generate_gemini_content,
-    get_gemini_client,
 )
 from backend.services.providers.groq_provider import (
     GroqProvider,
-    groq_client,
     generate_groq_content,
     get_groq_client,
 )
@@ -179,7 +174,9 @@ def generate_quiz(data: QuizRequest) -> QuizResponse | dict[str, Any]:
             return validated_quiz
 
         except Exception as e:
-            log_event("WARN", "Quiz generation attempt failed", attempt=attempt + 1, error=short_error(e))
+            log_event(
+                "WARN", "Quiz generation attempt failed", attempt=attempt + 1, error=short_error(e)
+            )
             if attempt == 1:
                 return {"questions": []}
 
@@ -242,9 +239,7 @@ def generate_flashcards(data: FlashcardRequest) -> list[Flashcard]:
                 for index, card in enumerate(cards, start=1)
             ]
         except Exception as error:
-            logger.warning(
-                "Flashcard generation attempt %s failed: %s", attempt + 1, error
-            )
+            logger.warning("Flashcard generation attempt %s failed: %s", attempt + 1, error)
 
     raise HTTPException(status_code=503, detail="Failed to generate flashcards")
 

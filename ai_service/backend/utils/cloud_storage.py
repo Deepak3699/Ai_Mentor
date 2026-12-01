@@ -96,6 +96,8 @@ def upload_subtitles(
             ).get("secure_url")
             log_event("OK", "Subtitle files uploaded")
         except Exception as sub_up_err:
-            log_event("WARN", "Subtitle upload failed; using local files", error=short_error(sub_up_err))
+            log_event(
+                "WARN", "Subtitle upload failed; using local files", error=short_error(sub_up_err)
+            )
 
     return vtt_url, srt_url

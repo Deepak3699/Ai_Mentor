@@ -1,4 +1,3 @@
-
 import sys
 import unittest
 from pathlib import Path
@@ -16,7 +15,6 @@ from api import (
 
 
 class TestRequestValidation(unittest.TestCase):
-
     def test_valid_requests(self):
         requests = [
             LessonRequest(course="AI", topic="Neural networks"),
@@ -37,16 +35,22 @@ class TestRequestValidation(unittest.TestCase):
             (LessonRequest, {"course": "   ", "topic": "Python"}),
             (LessonRequest, {"course": "AI", "topic": "   "}),
             (SyllabusRequest, {"course_title": "   "}),
-            (ExplainCodeRequest, {
-                "code": "   ",
-                "language": "python",
-                "mode": "explain",
-            }),
-            (ExplainCodeRequest, {
-                "code": "print(1)",
-                "language": "   ",
-                "mode": "explain",
-            }),
+            (
+                ExplainCodeRequest,
+                {
+                    "code": "   ",
+                    "language": "python",
+                    "mode": "explain",
+                },
+            ),
+            (
+                ExplainCodeRequest,
+                {
+                    "code": "print(1)",
+                    "language": "   ",
+                    "mode": "explain",
+                },
+            ),
             (QuizRequest, {"lesson": "   "}),
             (FlashcardRequest, {"transcript": "   "}),
         ]
@@ -58,29 +62,44 @@ class TestRequestValidation(unittest.TestCase):
 
     def test_rejects_unexpected_fields(self):
         invalid_requests = [
-            (LessonRequest, {
-                "course": "AI",
-                "topic": "Neural networks",
-                "unexpected": "value",
-            }),
-            (SyllabusRequest, {
-                "course_title": "Python",
-                "unexpected": "value",
-            }),
-            (ExplainCodeRequest, {
-                "code": "print(1)",
-                "language": "python",
-                "mode": "explain",
-                "unexpected": "value",
-            }),
-            (QuizRequest, {
-                "lesson": "Python basics",
-                "unexpected": "value",
-            }),
-            (FlashcardRequest, {
-                "transcript": "Python basics",
-                "unexpected": "value",
-            }),
+            (
+                LessonRequest,
+                {
+                    "course": "AI",
+                    "topic": "Neural networks",
+                    "unexpected": "value",
+                },
+            ),
+            (
+                SyllabusRequest,
+                {
+                    "course_title": "Python",
+                    "unexpected": "value",
+                },
+            ),
+            (
+                ExplainCodeRequest,
+                {
+                    "code": "print(1)",
+                    "language": "python",
+                    "mode": "explain",
+                    "unexpected": "value",
+                },
+            ),
+            (
+                QuizRequest,
+                {
+                    "lesson": "Python basics",
+                    "unexpected": "value",
+                },
+            ),
+            (
+                FlashcardRequest,
+                {
+                    "transcript": "Python basics",
+                    "unexpected": "value",
+                },
+            ),
         ]
 
         for model, data in invalid_requests:

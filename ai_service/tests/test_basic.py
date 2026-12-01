@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 import subprocess
 import sys
 from pathlib import Path

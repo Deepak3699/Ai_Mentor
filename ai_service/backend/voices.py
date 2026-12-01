@@ -78,16 +78,18 @@ VOICE_REGISTRY = {
         "language": "French",
         "accent": "France",
         "description": "Clear French female voice.",
-    }
+    },
 }
 
 DEFAULT_VOICE_ID = "en-US-GuyNeural"
+
 
 def get_voice(voice_id: str) -> str:
     """Validate and return the correct voice_id, falling back to default if invalid."""
     if not voice_id or voice_id not in VOICE_REGISTRY:
         return DEFAULT_VOICE_ID
     return voice_id
+
 
 def get_all_voices(language: str | None = None, gender: str | None = None) -> list:
     """Return available voices with metadata, optionally filtered.

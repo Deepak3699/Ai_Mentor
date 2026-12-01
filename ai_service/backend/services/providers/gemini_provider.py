@@ -61,9 +61,7 @@ def generate_gemini_content(
         contents=serialize_user_data(user_data),
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
-            http_options=types.HttpOptions(
-                timeout=LLM_TIMEOUT_SECONDS * 1000
-            ),
+            http_options=types.HttpOptions(timeout=LLM_TIMEOUT_SECONDS * 1000),
         ),
     )
 
@@ -80,9 +78,7 @@ def generate_gemini_chat_content(
         contents=contents,
         config=types.GenerateContentConfig(
             system_instruction=system_instruction,
-            http_options=types.HttpOptions(
-                timeout=LLM_TIMEOUT_SECONDS * 1000
-            ),
+            http_options=types.HttpOptions(timeout=LLM_TIMEOUT_SECONDS * 1000),
         ),
     )
 
@@ -111,9 +107,7 @@ class GeminiProvider(BaseAIProvider):
             "celebrity": data.celebrity,
             "language": data.language,
             "preferences": (
-                data.preferences.model_dump(exclude_none=True)
-                if data.preferences
-                else None
+                data.preferences.model_dump(exclude_none=True) if data.preferences else None
             ),
         }
 
@@ -163,7 +157,9 @@ class GeminiProvider(BaseAIProvider):
         try:
             return json.loads(text.strip())
         except json.JSONDecodeError as json_error:
-            log_event("ERROR", "Gemini returned invalid syllabus JSON", error=short_error(json_error))
+            log_event(
+                "ERROR", "Gemini returned invalid syllabus JSON", error=short_error(json_error)
+            )
             raise
 
     def generate_quiz(self, data: QuizRequest) -> QuizResponse:

@@ -18,7 +18,6 @@ from backend.services.job_tracker import (
     job_status,
     mark_job_failed,
     shutdown_failed_jobs,
-    remove_failed_generation_cache,
 )
 from backend.services import media_processor
 from backend.services.providers import manager as provider_manager
@@ -105,9 +104,9 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             job_status[base_filename]["meta"] = {"timestamps": {}}
         if "timestamps" not in job_status[base_filename]["meta"]:
             job_status[base_filename]["meta"]["timestamps"] = {}
-        job_status[base_filename]["meta"]["timestamps"]["started_at"] = (
-            datetime.datetime.now(datetime.timezone.utc).isoformat()
-        )
+        job_status[base_filename]["meta"]["timestamps"]["started_at"] = datetime.datetime.now(
+            datetime.timezone.utc
+        ).isoformat()
 
     try:
         log_event(
@@ -123,9 +122,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
         script_generator = _resolve_callable(
             "generate_lesson_script", provider_manager.generate_lesson_script
         )
-        script, provider_used, model_used = await eff_asyncio.to_thread(
-            script_generator, data
-        )
+        script, provider_used, model_used = await eff_asyncio.to_thread(script_generator, data)
         script = validate_lesson_script(script)
         log_event("INFO", "Script prepared", words=len(script.split()))
 
@@ -160,9 +157,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             pitch = data.speech_pitch if data.speech_pitch else "+0Hz"
 
             tts_fn = _resolve_callable("generate_tts", media_processor.generate_tts)
-            await tts_fn(
-                script, audio_path, voice_id=selected_voice, rate=rate, pitch=pitch
-            )
+            await tts_fn(script, audio_path, voice_id=selected_voice, rate=rate, pitch=pitch)
 
             try:
                 audio = mp3_class(audio_path)
@@ -202,9 +197,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             )
             video_response.raise_for_status()
 
-            avatar_download = eff_os.path.join(
-                video_dir, f"{base_filename}.avatar-source.mp4"
-            )
+            avatar_download = eff_os.path.join(video_dir, f"{base_filename}.avatar-source.mp4")
             with open(avatar_download, "wb") as video_file:
                 video_file.write(video_response.content)
             log_event(
@@ -222,9 +215,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
-            _normalize_stdout, normalize_stderr = (
-                await normalize_process.communicate()
-            )
+            _normalize_stdout, normalize_stderr = await normalize_process.communicate()
             try:
                 if eff_os.path.exists(avatar_download):
                     eff_os.remove(avatar_download)
@@ -237,9 +228,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             if normalize_process.returncode != 0:
                 raise RuntimeError(normalize_stderr.decode(errors="replace"))
             if not eff_os.path.exists(final_video):
-                raise RuntimeError(
-                    "Avatar normalization completed without an output video"
-                )
+                raise RuntimeError("Avatar normalization completed without an output video")
             log_event(
                 "OK",
                 "Avatar video normalized to landscape",
@@ -462,9 +451,7 @@ async def process_lesson(data: LessonRequest, base_filename: str) -> None:
             base_filename,
             e,
             failure_code=(
-                "provider_failed"
-                if isinstance(e, ProviderGenerationError)
-                else "generation_failed"
+                "provider_failed" if isinstance(e, ProviderGenerationError) else "generation_failed"
             ),
         )
         log_event("ERROR", "Lesson generation failed", job=base_filename, error=short_error(e))

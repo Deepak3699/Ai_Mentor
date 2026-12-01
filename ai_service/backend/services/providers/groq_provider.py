@@ -96,9 +96,7 @@ class GroqProvider(BaseAIProvider):
             "celebrity": data.celebrity,
             "language": data.language,
             "preferences": (
-                data.preferences.model_dump(exclude_none=True)
-                if data.preferences
-                else None
+                data.preferences.model_dump(exclude_none=True) if data.preferences else None
             ),
         }
 

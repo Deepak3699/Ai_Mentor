@@ -1,16 +1,11 @@
-
 import importlib
 import json
 from types import SimpleNamespace
 
 from backend.schemas.lessons import ExplainCodeRequest
 
-gemini_provider = importlib.import_module(
-    "backend.services.providers.gemini_provider"
-)
-groq_provider = importlib.import_module(
-    "backend.services.providers.groq_provider"
-)
+gemini_provider = importlib.import_module("backend.services.providers.gemini_provider")
+groq_provider = importlib.import_module("backend.services.providers.groq_provider")
 
 
 VALID_EXPLANATION = {
@@ -66,17 +61,11 @@ def test_groq_explain_code_uses_configured_model(monkeypatch):
             captured.update(kwargs)
             return SimpleNamespace(
                 choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content=json.dumps(VALID_EXPLANATION)
-                        )
-                    )
+                    SimpleNamespace(message=SimpleNamespace(content=json.dumps(VALID_EXPLANATION)))
                 ]
             )
 
-    fake_client = SimpleNamespace(
-        chat=SimpleNamespace(completions=FakeCompletions())
-    )
+    fake_client = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))
 
     monkeypatch.setattr(
         groq_provider,
