@@ -1,19 +1,22 @@
-// backend/queues/videoQueue.js
+import { Queue, Worker } from "bullmq";
 import dotenv from "dotenv";
 import AIVideo from "../models/AIVideo.js";
 import { getAiServiceHeaders } from "../utils/aiService.js";
 dotenv.config();
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL;
+const connection = {
+  host: process.env.REDIS_HOST || "127.0.0.1",
+  port: Number(process.env.REDIS_PORT || 6379),
+};
 
-const queue = [];
-let isProcessing = false;
+let videoQueue;
+let videoWorker;
 
-async function processNext() {
-  if (isProcessing || queue.length === 0) return;
-  isProcessing = true;
+const processVideoJob = async (job) => {
+  await AIVideo.update({ status: "processing" }, { where: { id: job.data.aiVideoId } });
 
-  const job = queue.shift();
+  const { courseTitle, lessonTitle, celebrity, userPreferences, aiVideoId } = job.data;
 
   try {
     const {
@@ -64,13 +67,15 @@ async function processNext() {
     isProcessing = false;
     processNext();
   }
-}
 
-export const videoQueue = {
-  add: (_name, jobData) => {
-    return new Promise((resolve, reject) => {
-      queue.push({ ...jobData, resolve, reject });
-      processNext();
+    const data = await response.json(); 
+    await AIVideo.create({
+      courseId: Number(courseId),
+      lessonId: String(lessonId),
+      celebrity: String(celebrity).tolowerCase(),
+      videoUrl: "", // will be updated by status route when cloudinary URL is ready
+      transcriptName: data.text_file || null,
+      jobId: String(data.jobId),
     });
   },
 };
