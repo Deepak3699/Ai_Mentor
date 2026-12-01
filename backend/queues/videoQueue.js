@@ -34,17 +34,17 @@ const processVideoJob = async (job) => {
     throw new Error(`AI service error ${response.status}: ${errText}`);
   }
 
-    const response = await fetch(`${AI_SERVICE_URL}/generate`, {
-      method: "POST",
-      headers: getAiServiceHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({
-        course: courseTitle,
-        topic: lessonTitle,
-        celebrity: celebrity,
-        preferences: userPreferences || null,
-      }),
+    const data = await response.json(); 
+    await AIVideo.create({
+      courseId: Number(courseId),
+      lessonId: String(lessonId),
+      celebrity: String(celebrity).tolowerCase(),
+      videoUrl: "", // will be updated by status route when cloudinary URL is ready
+      transcriptName: data.text_file || null,
+      jobId: String(data.jobId),
     });
-
+    resolve({ id: String(data.jobId) });
+      
 const ensureVideoWorker = () => {
   if (videoWorker) return videoWorker;
 
