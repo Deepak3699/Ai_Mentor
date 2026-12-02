@@ -526,72 +526,11 @@ const clearAllNotifications = async (req, res) => {
     return sendServerError(req, res, error, "adminController.clearAllNotifications");
   }
 };
-
-const ensureReportSeed = async () => {
-  try {
-    await CommunityPost.sync();
-    await Report.sync();
-
-    const reportCount = await Report.count();
-    if (reportCount > 0) return;
-
-    // Get or create users
-    let users = await User.findAll({ limit: 2 });
-    if (users.length < 2) {
-      const dummyUsers = await User.bulkCreate([
-        {
-          name: "John Reporter",
-          email: "john@example.com",
-          role: "user",
-        },
-        {
-          name: "Alice Author",
-          email: "alice@example.com",
-          role: "user",
-        },
-      ]);
-      users = dummyUsers;
-    }
-
-    // Get or create post
-    let post = await CommunityPost.findOne();
-    if (!post) {
-      post = await CommunityPost.create({
-        content: "This is a suspicious community post that might get reported.",
-        userId: users[1].id,
-      });
-    }
-
-    // Create dummy reports
-    await Report.bulkCreate([
-      {
-        reporterId: users[0].id,
-        postId: post.id,
-        reason: "spam",
-        description: "This looks like a spam message to me.",
-        status: "pending",
-      },
-      {
-        reporterId: users[0].id,
-        postId: post.id,
-        reason: "inappropriate",
-        description: "The language used here is not suitable for the platform.",
-        status: "resolved",
-      },
-    ]);
-
-    console.log("✅ Reports seeded successfully!");
-  } catch (error) {
-    console.error("SEED REPORTS ERROR:", error.message);
-  }
-};
-
 // @desc    Get all Reports
 // @route   GET /api/admin/reports
 // @access  Private
 const getAllReports = async (req, res) => {
   try {
-    await ensureReportSeed();
     const reports = await Report.findAll({
       include: [
         {
