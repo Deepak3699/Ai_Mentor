@@ -31,7 +31,7 @@ def generate_syllabus_stream(data: SyllabusRequest):
 
 
 @router.post("/generate-syllabus")
-def generate_syllabus(data: SyllabusRequest, request: Request | None = None):
+def generate_syllabus(data: SyllabusRequest, request: Request):
     accept = request.headers.get("accept", "") if request is not None else ""
     if "text/event-stream" in accept.lower():
         return StreamingResponse(
