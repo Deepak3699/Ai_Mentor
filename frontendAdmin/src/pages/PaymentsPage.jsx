@@ -83,16 +83,28 @@ function PaymentsPage() {
       Amount: t.amount,
       Status: t.status,
     }));
+
     const csv = Papa.unparse(exportData);
     const blob = new Blob([csv], {
       type: "text/csv;charset=utf-8;",
     });
+
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "payments-report.csv";
-    link.click();
+
+    try {
+      link.href = url;
+      link.download = "payments-report.csv";
+      document.body.appendChild(link);
+      link.click();
+    } finally {
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
     setShowExportMenu(false);
   };
+
   const exportToPDF = () => {
     const doc = new jsPDF();
     doc.setFontSize(18);
