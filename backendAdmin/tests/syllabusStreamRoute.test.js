@@ -14,7 +14,11 @@ process.env.AI_SERVICE_URL = "http://provider.test";
 process.env.AI_SERVICE_KEY = "route-test-credential";
 
 const token = jwt.sign({ id: 7 }, process.env.JWT_SECRET);
-const syllabus = { modules: [{ title: "Foundations", lessons: [{ title: "Cells", duration: "6 mins", type: "video" }] }] };
+const syllabus = {
+  modules: [
+    { title: "Foundations", lessons: [{ title: "Cells", duration: "6 mins", type: "video" }] },
+  ],
+};
 const sseBody = (events) => events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join("");
 let server, baseUrl;
 
@@ -36,11 +40,16 @@ after(() => server?.close());
 
 test("POST /api/admin/courses/:id/generate-syllabus/stream relays chunks, persists, and emits done", async (t) => {
   const origFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = origFetch; });
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
   globalThis.fetch = async (url, init) => {
     if (!String(url).startsWith("http://provider.test")) return origFetch(url, init);
     return new Response(
-      sseBody([{ type: "chunk", text: "{\"modules\":" }, { type: "done", syllabus }]),
+      sseBody([
+        { type: "chunk", text: '{"modules":' },
+        { type: "done", syllabus },
+      ]),
       { status: 200, headers: { "Content-Type": "text/event-stream" } },
     );
   };
@@ -49,7 +58,10 @@ test("POST /api/admin/courses/:id/generate-syllabus/stream relays chunks, persis
     headers: { Authorization: `Bearer ${token}` },
   });
   assert.equal(res.status, 200);
-  const events = (await res.text()).split("\n\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)));
+  const events = (await res.text())
+    .split("\n\n")
+    .filter((l) => l.startsWith("data: "))
+    .map((l) => JSON.parse(l.slice(6)));
   assert.equal(events[0].type, "chunk");
   assert.equal(events[1].type, "done");
   assert.deepEqual(events[1].data, syllabus);

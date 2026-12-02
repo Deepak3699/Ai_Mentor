@@ -223,7 +223,9 @@ describe("FloatingAssistant regression tests", () => {
           const enc = new TextEncoder();
           controller.enqueue(enc.encode('data: {"type":"chunk","text":"Hello "}\n\n'));
           controller.enqueue(enc.encode('data: {"type":"chunk","text":"world!"}\n\n'));
-          controller.enqueue(enc.encode('data: {"type":"done","reply":"Hello world!","route":"/courses"}\n\n'));
+          controller.enqueue(
+            enc.encode('data: {"type":"done","reply":"Hello world!","route":"/courses"}\n\n'),
+          );
           controller.close();
         },
       }),

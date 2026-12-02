@@ -1,6 +1,10 @@
 ﻿import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
-import { getChatContext, chatWithAssistant, streamChatWithAssistant } from "../controllers/chatController.js";
+import {
+  getChatContext,
+  chatWithAssistant,
+  streamChatWithAssistant,
+} from "../controllers/chatController.js";
 import { aiChatLimiter } from "../middleware/rateLimiter.js";
 import validate from "../middleware/validate.js";
 import { chatSchema } from "../schemas/chatSchema.js";

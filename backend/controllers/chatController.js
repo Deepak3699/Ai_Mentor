@@ -265,14 +265,27 @@ export const streamChatWithAssistant = async (req, res, next) => {
   try {
     const { message } = req.body;
     if (!message || typeof message !== "string" || !message.trim()) {
-      return forwardError(next, res, new AppError("Message is required", 400, "BAD_REQUEST", [], "Message is required"));
+      return forwardError(
+        next,
+        res,
+        new AppError("Message is required", 400, "BAD_REQUEST", [], "Message is required"),
+      );
     }
     const { turns: history = [], error: historyError } = normalizeHistory(req.body.history);
     if (historyError) {
-      return forwardError(next, res, new AppError(historyError, 400, "BAD_REQUEST", [], historyError));
+      return forwardError(
+        next,
+        res,
+        new AppError(historyError, 400, "BAD_REQUEST", [], historyError),
+      );
     }
     const user = await User.findByPk(req.user.id);
-    if (!user) return forwardError(next, res, new AppError("User not found", 404, "NOT_FOUND", [], "User not found"));
+    if (!user)
+      return forwardError(
+        next,
+        res,
+        new AppError("User not found", 404, "NOT_FOUND", [], "User not found"),
+      );
     const preferences = await Preference.findOne({ where: { user_id: req.user.id } });
     initSSE(res);
     const ac = new AbortController();
@@ -280,12 +293,22 @@ export const streamChatWithAssistant = async (req, res, next) => {
     req.on("close", onClose);
     try {
       const context = buildUserContext(user, preferences);
-      for await (const ev of streamAssistantAI({ context, message, history, requestId: req.id, signal: ac.signal })) {
+      for await (const ev of streamAssistantAI({
+        context,
+        message,
+        history,
+        requestId: req.id,
+        signal: ac.signal,
+      })) {
         if (ac.signal.aborted) break;
         if (ev.type === "chunk") writeSSE(res, { type: "chunk", text: ev.text });
         else if (ev.type === "done") {
           const route = ev.route && Object.values(APP_ROUTES).includes(ev.route) ? ev.route : null;
-          const reply = (ev.reply || "").trim() || (route ? "I can take you to that page." : "I couldn't generate a response. Please try asking in a different way.");
+          const reply =
+            (ev.reply || "").trim() ||
+            (route
+              ? "I can take you to that page."
+              : "I couldn't generate a response. Please try asking in a different way.");
           writeSSE(res, { type: "done", reply, route });
           break;
         } else if (ev.type === "error") {
@@ -294,11 +317,17 @@ export const streamChatWithAssistant = async (req, res, next) => {
         }
       }
       return res.end();
-    } finally { req.off("close", onClose); }
+    } finally {
+      req.off("close", onClose);
+    }
   } catch (error) {
     console.error("CHAT STREAM ERROR:", error);
     if (!res.headersSent) return res.status(500).json({ message: "Failed to process chat" });
-    writeSSE(res, { type: "error", error: "generic", reply: "The AI Assistant is currently unavailable. Please try again later." });
+    writeSSE(res, {
+      type: "error",
+      error: "generic",
+      reply: "The AI Assistant is currently unavailable. Please try again later.",
+    });
     return res.end();
   }
 };

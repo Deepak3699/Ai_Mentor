@@ -68,7 +68,11 @@ export default function CourseBuilderModal({ course, onClose }) {
             const payload = line.slice(5).trim();
             if (!payload) continue;
             let event;
-            try { event = JSON.parse(payload); } catch { continue; }
+            try {
+              event = JSON.parse(payload);
+            } catch {
+              continue;
+            }
             if (event.type === "chunk" && typeof event.text === "string") {
               rawChars += event.text.length;
               setStreamProgress(`Drafting modules (${rawChars} chars)...`);
@@ -88,7 +92,9 @@ export default function CourseBuilderModal({ course, onClose }) {
         });
       } else {
         let errData = null;
-        try { errData = await response.json(); } catch {}
+        try {
+          errData = await response.json();
+        } catch {}
         throw new Error(errData?.message || "Failed to generate syllabus");
       }
       showToast("Syllabus generated successfully!", "success");
@@ -134,7 +140,7 @@ export default function CourseBuilderModal({ course, onClose }) {
               ) : (
                 <Sparkles className="w-4 h-4" />
               )}
-              {generating ? (streamProgress || "Generating...") : "Magic AI Generate"}
+              {generating ? streamProgress || "Generating..." : "Magic AI Generate"}
             </button>
           </div>
 

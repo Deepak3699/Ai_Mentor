@@ -168,7 +168,11 @@ const FloatingAssistant = () => {
               const payload = line.slice(5).trim();
               if (!payload) continue;
               let event;
-              try { event = JSON.parse(payload); } catch { continue; }
+              try {
+                event = JSON.parse(payload);
+              } catch {
+                continue;
+              }
               if (event.type === "chunk" && typeof event.text === "string" && event.text) {
                 streamedText += event.text;
                 upsertAssistant({ text: streamedText });

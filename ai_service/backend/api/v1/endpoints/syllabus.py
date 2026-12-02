@@ -1,6 +1,8 @@
 import json
+
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
+
 from backend.schemas.lessons import SyllabusRequest
 from backend.services.providers import manager as provider_manager
 
@@ -13,12 +15,8 @@ SSE_HEADERS = {
 
 
 def _syllabus_sse_generator(data: SyllabusRequest):
-    try:
-        for event in provider_manager.stream_syllabus(data):
-            yield f"data: {json.dumps(event)}\n\n"
-    except Exception:
-        err = {"type": "error", "message": "Failed to generate syllabus"}
-        yield f"data: {json.dumps(err)}\n\n"
+    for event in provider_manager.stream_syllabus(data):
+        yield f"data: {json.dumps(event)}\n\n"
 
 
 @router.post("/generate-syllabus/stream")
