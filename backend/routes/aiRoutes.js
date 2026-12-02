@@ -14,8 +14,6 @@ dotenv.config();
 
 const router = express.Router();
 
-
-
 export const tryServeCompletedVideo = async (aiVideo, res) => {
   if (!aiVideo) return false;
 

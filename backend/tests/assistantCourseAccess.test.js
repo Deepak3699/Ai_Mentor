@@ -136,7 +136,9 @@ beforeEach(async () => {
 
 const authHeaders = (userId) => ({
   "Content-Type": "application/json",
-  ...(userId ? { Authorization: `Bearer ${jwt.sign({ id: userId }, process.env.JWT_SECRET)}` } : {}),
+  ...(userId
+    ? { Authorization: `Bearer ${jwt.sign({ id: userId }, process.env.JWT_SECRET)}` }
+    : {}),
 });
 
 const postChat = async (body, userId = 1) => {
@@ -241,7 +243,13 @@ test("invalid courseId values return 400 VALIDATION_ERROR on both /chat and /con
     assert.equal(chatRes.body.error.code, "VALIDATION_ERROR");
   }
 
-  for (const badQuery of ["?courseId=abc", "?courseId=-1", "?courseId=0", "?courseId=1.5", "?courseId="]) {
+  for (const badQuery of [
+    "?courseId=abc",
+    "?courseId=-1",
+    "?courseId=0",
+    "?courseId=1.5",
+    "?courseId=",
+  ]) {
     const ctxRes = await getContext(badQuery, 1);
     assert.equal(ctxRes.status, 400, `Expected 400 for query=${badQuery}`);
     assert.equal(ctxRes.body.success, false);
