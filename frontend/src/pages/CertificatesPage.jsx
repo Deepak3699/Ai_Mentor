@@ -20,6 +20,7 @@ import FloatingAssistant from "../components/common/FloatingAssistant";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import ErrorState from "../components/common/ErrorState";
 import { getErrorMessage } from "../lib/errorHandling.js";
+import { Helmet } from "react-helmet-async";
 
 const CertificatesPage = () => {
   const { user } = useAuth();
@@ -159,6 +160,14 @@ const CertificatesPage = () => {
   }
 
   return (
+    <>
+      <Helmet>
+        <title>{t("certificates.title")} | UptoSkills</title>
+        <meta
+          name="description"
+          content="View your earned certificates and course completion progress on UptoSkills."
+        />
+      </Helmet>
     <main className="flex-1 overflow-x-hidden overflow-y-auto bg-canvas-alt p-6">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Page Header */}
@@ -801,6 +810,7 @@ const CertificatesPage = () => {
       )}
       <FloatingAssistant />
     </main>
+    </>
   );
 };
 

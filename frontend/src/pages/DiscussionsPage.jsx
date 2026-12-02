@@ -32,6 +32,7 @@ import FloatingAssistant from "../components/common/FloatingAssistant";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import DiscussionSidebar from "../components/discussions/DiscussionSidebar";
 import { getErrorMessage } from "../lib/errorHandling.js";
+import { Helmet } from "react-helmet-async";
 
 const COURSE_ARTWORK = {
   "React Fundamentals": "/AI_Tutor_New_UI/Dashboard/react_fundamentals.png",
@@ -928,6 +929,13 @@ const DiscussionsPage = () => {
 
   return (
     <>
+      <Helmet>
+        <title>{t("discussions.title")} | UptoSkills</title>
+        <meta
+          name="description"
+          content="Connect with learners, ask questions, and share ideas in the UptoSkills community."
+        />
+      </Helmet>
       <section className="border-b border-border bg-card">
         <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
