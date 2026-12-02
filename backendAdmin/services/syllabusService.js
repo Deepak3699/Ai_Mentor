@@ -205,3 +205,133 @@ export const persistSyllabus = async (
       }
     }
   });
+
+export async function* streamSyllabus(
+  course,
+  {
+    fetchImpl = fetch,
+    serviceUrl = process.env.AI_SERVICE_URL,
+    serviceKey = process.env.AI_SERVICE_KEY,
+    timeoutMs = Number(process.env.SYLLABUS_SERVICE_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS,
+    signal,
+    shutdownSignal,
+  } = {},
+) {
+  if (!serviceUrl || !String(serviceUrl).trim()) {
+    throw new SyllabusServiceError("SERVICE_CONFIGURATION", 500);
+  }
+  let headers;
+  try {
+    headers = getAIServiceHeaders(serviceKey);
+  } catch {
+    throw new SyllabusServiceError("SERVICE_CONFIGURATION", 500);
+  }
+  const controller = new AbortController();
+  let abortCategory;
+  const abortFor = (cat) => {
+    if (!controller.signal.aborted) {
+      abortCategory = cat;
+      controller.abort();
+    }
+  };
+  const abortClient = () => abortFor("CLIENT_DISCONNECT");
+  const abortShutdown = () => abortFor("SERVER_SHUTDOWN");
+  signal?.addEventListener("abort", abortClient, { once: true });
+  shutdownSignal?.addEventListener("abort", abortShutdown, { once: true });
+  if (signal?.aborted) abortClient();
+  if (shutdownSignal?.aborted) abortShutdown();
+  const effectiveTimeout =
+    Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
+  const timeout = setTimeout(() => abortFor("PROVIDER_TIMEOUT"), effectiveTimeout);
+  try {
+    const baseUrl = String(serviceUrl).replace(/\/+$/, "");
+    const response = await fetchImpl(`${baseUrl}/generate-syllabus/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...headers },
+      body: JSON.stringify({ course_title: course.title, category: course.category }),
+      signal: controller.signal,
+    });
+    if (response.status === 404 || response.status === 405) {
+      const data = await requestSyllabus(course, {
+        fetchImpl,
+        serviceUrl,
+        serviceKey,
+        timeoutMs,
+        signal,
+        shutdownSignal,
+      });
+      yield { type: "chunk", text: JSON.stringify(data) };
+      yield { type: "done", data };
+      return;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new SyllabusServiceError("PROVIDER_AUTHENTICATION", 502);
+    }
+    if (response.status >= 500 || response.status === 408 || response.status === 429) {
+      throw new SyllabusServiceError("PROVIDER_UNAVAILABLE", 503, true);
+    }
+    if (!response.ok || !response.body) {
+      throw new SyllabusServiceError("PROVIDER_REQUEST_REJECTED", 502);
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let accumulated = "";
+    let finalPayload = null;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) continue;
+        const jsonPart = line.slice(5).trim();
+        if (!jsonPart) continue;
+        let event;
+        try {
+          event = JSON.parse(jsonPart);
+        } catch {
+          continue;
+        }
+        if (event.type === "chunk" && typeof event.text === "string" && event.text) {
+          accumulated += event.text;
+          yield { type: "chunk", text: event.text };
+        } else if (event.type === "done") {
+          finalPayload = event.syllabus;
+          break;
+        } else if (event.type === "error") {
+          throw new SyllabusServiceError("PROVIDER_UNAVAILABLE", 503, true);
+        }
+      }
+      if (finalPayload) break;
+    }
+    if (!finalPayload && accumulated.trim()) {
+      try {
+        const stripped = accumulated.replace(/^```json\s*|\s*```$/g, "").trim();
+        finalPayload = JSON.parse(stripped);
+      } catch {
+        throw invalidResponse();
+      }
+    }
+    if (!finalPayload || finalPayload?.error) throw invalidResponse();
+    yield { type: "done", data: validateSyllabusResponse(finalPayload) };
+  } catch (error) {
+    if (error instanceof SyllabusServiceError) throw error;
+    if (abortCategory === "PROVIDER_TIMEOUT") {
+      throw new SyllabusServiceError("PROVIDER_TIMEOUT", 503, true);
+    }
+    if (abortCategory === "CLIENT_DISCONNECT") {
+      throw new SyllabusServiceError("CLIENT_DISCONNECT", 499);
+    }
+    if (abortCategory === "SERVER_SHUTDOWN") {
+      throw new SyllabusServiceError("SERVER_SHUTDOWN", 503, true);
+    }
+    throw new SyllabusServiceError("PROVIDER_UNAVAILABLE", 503, true);
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortClient);
+    shutdownSignal?.removeEventListener("abort", abortShutdown);
+  }
+}

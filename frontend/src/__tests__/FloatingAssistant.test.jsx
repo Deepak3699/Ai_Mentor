@@ -210,4 +210,38 @@ describe("FloatingAssistant regression tests", () => {
     expect(screen.getByText("First reply")).toBeInTheDocument();
     expect(screen.getByText("Second question")).toBeInTheDocument();
   });
+
+  it("streams SSE tokens incrementally into a single assistant bubble and attaches route on done", async () => {
+    const origPost = axios.post;
+    axios.post = (...args) => origPost(...args);
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: { get: () => "text/event-stream; charset=utf-8" },
+      body: new ReadableStream({
+        start(controller) {
+          const enc = new TextEncoder();
+          controller.enqueue(enc.encode('data: {"type":"chunk","text":"Hello "}\n\n'));
+          controller.enqueue(enc.encode('data: {"type":"chunk","text":"world!"}\n\n'));
+          controller.enqueue(
+            enc.encode('data: {"type":"done","reply":"Hello world!","route":"/courses"}\n\n'),
+          );
+          controller.close();
+        },
+      }),
+    });
+
+    try {
+      const { input, sendButton } = openAssistant();
+      fireEvent.change(input, { target: { value: "Stream test" } });
+      fireEvent.click(sendButton);
+
+      expect(await screen.findByText("Hello world!")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /go to page/i })).toBeInTheDocument();
+      expect(origPost).not.toHaveBeenCalled();
+    } finally {
+      axios.post = origPost;
+      globalThis.fetch = origFetch;
+    }
+  });
 });

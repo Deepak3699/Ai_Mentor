@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterator
 from typing import Any
 from fastapi import HTTPException
 
@@ -92,6 +93,23 @@ def generate_syllabus(data: SyllabusRequest) -> dict[str, Any]:
                 status_code=503,
                 detail="Failed to generate syllabus",
             ) from groq_error
+
+
+def stream_syllabus(data: SyllabusRequest) -> Iterator[dict[str, Any]]:
+    """Stream course syllabus chunks using Gemini, falling back to Groq upon failure."""
+    try:
+        yield from gemini_provider.stream_syllabus(data)
+        return
+    except Exception as gemini_error:
+        log_event("WARN", "Gemini streaming syllabus failed; falling back to Groq", error=short_error(gemini_error))
+
+    try:
+        syllabus = groq_provider.generate_syllabus(data)
+        yield {"type": "chunk", "text": json.dumps(syllabus)}
+        yield {"type": "done", "syllabus": syllabus}
+    except Exception as groq_error:
+        log_event("ERROR", "Groq syllabus generation failed", error=short_error(groq_error))
+        yield {"type": "error", "message": "Failed to generate syllabus"}
 
 
 def generate_quiz(data: QuizRequest) -> QuizResponse | dict[str, Any]:

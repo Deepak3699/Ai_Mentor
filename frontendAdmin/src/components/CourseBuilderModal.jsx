@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { X, Sparkles, BookOpen, Clock, Loader2 } from "lucide-react";
 import { callApi } from "../utils/api";
 import { useToast } from "../context/ToastContext";
@@ -7,6 +7,8 @@ export default function CourseBuilderModal({ course, onClose }) {
   const { showToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [streamProgress, setStreamProgress] = useState("");
+  const streamAbortRef = useRef(null);
   const [modules, setModules] = useState([]);
 
   const fetchSyllabus = useCallback(async () => {
@@ -27,20 +29,82 @@ export default function CourseBuilderModal({ course, onClose }) {
     fetchSyllabus();
   }, [fetchSyllabus]);
 
+  useEffect(() => () => streamAbortRef.current?.abort(), []);
+
   const handleGenerateAI = async () => {
     if (!window.confirm("This will use AI to generate a syllabus. It may take a minute. Continue?"))
       return;
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
     try {
       setGenerating(true);
-      await callApi(`/admin/courses/${course.id}/generate-syllabus`, {
+      setStreamProgress("Connecting to AI...");
+      const token = localStorage.getItem("token");
+      const response = await fetch(`/api/admin/courses/${course.id}/generate-syllabus/stream`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        signal: controller.signal,
       });
+      const contentType = response.headers?.get?.("content-type") || "";
+      if (response.ok && response.body && contentType.includes("text/event-stream")) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let rawChars = 0;
+        let finished = false;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? "";
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload) continue;
+            let event;
+            try {
+              event = JSON.parse(payload);
+            } catch {
+              continue;
+            }
+            if (event.type === "chunk" && typeof event.text === "string") {
+              rawChars += event.text.length;
+              setStreamProgress(`Drafting modules (${rawChars} chars)...`);
+            } else if (event.type === "done") {
+              finished = true;
+            } else if (event.type === "error") {
+              throw new Error(event.message || "Failed to generate syllabus");
+            }
+          }
+        }
+        if (!finished && rawChars === 0) {
+          throw new Error("Failed to generate syllabus");
+        }
+      } else if (response.status === 404 || response.status === 405) {
+        await callApi(`/admin/courses/${course.id}/generate-syllabus`, {
+          method: "POST",
+        });
+      } else {
+        let errData = null;
+        try {
+          errData = await response.json();
+        } catch {}
+        throw new Error(errData?.message || "Failed to generate syllabus");
+      }
       showToast("Syllabus generated successfully!", "success");
-      // refresh syllabus
       await fetchSyllabus();
     } catch (err) {
+      if (err?.name === "AbortError") return;
       showToast(err.message || "Failed to generate syllabus", "error");
     } finally {
+      streamAbortRef.current = null;
+      setStreamProgress("");
       setGenerating(false);
     }
   };
@@ -76,7 +140,7 @@ export default function CourseBuilderModal({ course, onClose }) {
               ) : (
                 <Sparkles className="w-4 h-4" />
               )}
-              {generating ? "Generating..." : "Magic AI Generate"}
+              {generating ? streamProgress || "Generating..." : "Magic AI Generate"}
             </button>
           </div>
 
