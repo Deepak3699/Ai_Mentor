@@ -13,13 +13,13 @@ The provider manager controls which provider is used. The target endpoints do no
 
 This document describes the five LLM-related endpoints:
 
-| Endpoint | Method | Purpose |
-|---|---|---|
-| `/generate` | POST | Generate a lesson and its associated media |
-| `/generate-syllabus` | POST | Generate a course syllabus |
-| `/generate-quiz` | POST | Generate a quiz from lesson content |
-| `/generate-flashcards` | POST | Generate flashcards from a transcript |
-| `/explain-code` | POST | Explain, debug, or optimize code |
+| Endpoint               | Method | Purpose                                    |
+| ---------------------- | ------ | ------------------------------------------ |
+| `/generate`            | POST   | Generate a lesson and its associated media |
+| `/generate-syllabus`   | POST   | Generate a course syllabus                 |
+| `/generate-quiz`       | POST   | Generate a quiz from lesson content        |
+| `/generate-flashcards` | POST   | Generate flashcards from a transcript      |
+| `/explain-code`        | POST   | Explain, debug, or optimize code           |
 
 These routes are registered directly without an additional API URL prefix.
 
@@ -47,24 +47,24 @@ Configure the following variables in the AI service environment. The example con
 
 `ai_service/backend/.env.example`
 
-| Variable | Purpose | Default or requirement |
-|---|---|---|
-| `GEMINI_API_KEY` | Authenticates requests to Gemini | Required |
-| `GEMINI_MODEL` | General Gemini generation model | `gemini-2.5-flash` |
-| `GEMINI_EXPLAIN_MODEL` | Gemini model for code explanation | `gemini-3.8-flash` |
-| `GROQ_API_KEY` | Enables and authenticates Groq | Optional |
-| `GROQ_MODEL` | General Groq generation model | `llama-3.3-70b-versatile` |
-| `GROQ_EXPLAIN_MODEL` | Groq model for code explanation | `openai/gpt-oss-120b` when unset or blank |
-| `LLM_TIMEOUT_SECONDS` | Provider request timeout in seconds | `60` |
+| Variable               | Purpose                             | Default or requirement                    |
+| ---------------------- | ----------------------------------- | ----------------------------------------- |
+| `GEMINI_API_KEY`       | Authenticates requests to Gemini    | Required                                  |
+| `GEMINI_MODEL`         | General Gemini generation model     | `gemini-2.5-flash`                        |
+| `GEMINI_EXPLAIN_MODEL` | Gemini model for code explanation   | `gemini-3.8-flash`                        |
+| `GROQ_API_KEY`         | Enables and authenticates Groq      | Optional                                  |
+| `GROQ_MODEL`           | General Groq generation model       | `llama-3.3-70b-versatile`                 |
+| `GROQ_EXPLAIN_MODEL`   | Groq model for code explanation     | `openai/gpt-oss-120b` when unset or blank |
+| `LLM_TIMEOUT_SECONDS`  | Provider request timeout in seconds | `60`                                      |
 
 The model configuration values can be overridden through environment variables. The application uses the configured defaults when optional model values are not supplied.
 
 ### Supporting service settings
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `MAX_ACTIVE_LESSON_JOBS` | Maximum number of active lesson-generation jobs | `2` |
-| `AI_SERVICE_KEY` | Internal authentication key for requests from the Node.js backend | No default provided |
+| Variable                 | Purpose                                                           | Default             |
+| ------------------------ | ----------------------------------------------------------------- | ------------------- |
+| `MAX_ACTIVE_LESSON_JOBS` | Maximum number of active lesson-generation jobs                   | `2`                 |
+| `AI_SERVICE_KEY`         | Internal authentication key for requests from the Node.js backend | No default provided |
 
 `MAX_ACTIVE_LESSON_JOBS` controls lesson-job concurrency; it is not an LLM model setting.
 
@@ -80,17 +80,17 @@ Other settings, such as Cloudinary, D-ID, and RAG configuration, support separat
 
 **Request fields:**
 
-| Field | Description |
-|---|---|
-| `course` | Required course name |
-| `topic` | Required lesson topic |
-| `celebrity` | Optional avatar selection; default is `modi` |
-| `language` | Optional language; default is `English` |
-| `preferences` | Optional generation preferences |
-| `voice_id` | Optional voice identifier |
-| `gender` | Optional voice gender |
-| `speech_rate` | Optional speech rate; default is `+0%` |
-| `speech_pitch` | Optional speech pitch; default is `+0Hz` |
+| Field          | Description                                  |
+| -------------- | -------------------------------------------- |
+| `course`       | Required course name                         |
+| `topic`        | Required lesson topic                        |
+| `celebrity`    | Optional avatar selection; default is `modi` |
+| `language`     | Optional language; default is `English`      |
+| `preferences`  | Optional generation preferences              |
+| `voice_id`     | Optional voice identifier                    |
+| `gender`       | Optional voice gender                        |
+| `speech_rate`  | Optional speech rate; default is `+0%`       |
+| `speech_pitch` | Optional speech pitch; default is `+0Hz`     |
 
 **LLM behaviour:**
 
@@ -126,10 +126,10 @@ A cached result is returned when available. Otherwise, the endpoint queues a bac
 
 **Request fields:**
 
-| Field | Description |
-|---|---|
-| `course_title` | Required course title |
-| `category` | Optional course category |
+| Field          | Description              |
+| -------------- | ------------------------ |
+| `course_title` | Required course title    |
+| `category`     | Optional course category |
 
 **LLM behaviour:**
 
@@ -151,8 +151,8 @@ If syllabus generation fails through the available providers, the service raises
 
 **Request fields:**
 
-| Field | Description |
-|---|---|
+| Field    | Description             |
+| -------- | ----------------------- |
 | `lesson` | Required lesson content |
 
 **LLM behaviour:**
@@ -183,10 +183,10 @@ If generation, parsing, or validation fails after the available attempts, the pr
 
 **Request fields:**
 
-| Field | Description |
-|---|---|
-| `transcript` | Required transcript content |
-| `count` | Requested number of flashcards; defaults to `5` and must be between `5` and `10` |
+| Field        | Description                                                                      |
+| ------------ | -------------------------------------------------------------------------------- |
+| `transcript` | Required transcript content                                                      |
+| `count`      | Requested number of flashcards; defaults to `5` and must be between `5` and `10` |
 
 **LLM behaviour:**
 
@@ -199,12 +199,12 @@ If generation, parsing, or validation fails after the available attempts, the pr
 
 The response is a list of flashcards. Each flashcard contains:
 
-| Field | Description |
-|---|---|
-| `id` | Sequential flashcard identifier |
-| `front` | Front side or question |
-| `back` | Answer or explanation |
-| `hint` | Hint associated with the flashcard |
+| Field   | Description                        |
+| ------- | ---------------------------------- |
+| `id`    | Sequential flashcard identifier    |
+| `front` | Front side or question             |
+| `back`  | Answer or explanation              |
+| `hint`  | Hint associated with the flashcard |
 
 **Failure behaviour:**
 
@@ -218,11 +218,11 @@ If the available generation attempts fail, the endpoint raises HTTP 503 with the
 
 **Request fields:**
 
-| Field | Description |
-|---|---|
-| `code` | Required source code |
-| `language` | Required programming language |
-| `mode` | Required operation: `explain`, `debug`, or `optimize` |
+| Field      | Description                                           |
+| ---------- | ----------------------------------------------------- |
+| `code`     | Required source code                                  |
+| `language` | Required programming language                         |
+| `mode`     | Required operation: `explain`, `debug`, or `optimize` |
 
 **LLM behaviour:**
 
@@ -247,13 +247,13 @@ If both AI providers fail to analyze the code, the service raises HTTP 502 with 
 
 ## 5. Endpoint Comparison
 
-| Endpoint | Primary model setting | Fallback model setting | Failure behaviour |
-|---|---|---|---|
-| `/generate` | `GEMINI_MODEL` | `GROQ_MODEL` | Queue errors return 503; background generation failures are handled by the job pipeline |
-| `/generate-syllabus` | `GEMINI_MODEL` | `GROQ_MODEL` | HTTP 503 if generation fails |
-| `/generate-quiz` | `GEMINI_MODEL` | `GROQ_MODEL` | Returns an empty `questions` array after failed attempts |
-| `/generate-flashcards` | `GEMINI_MODEL` | `GROQ_MODEL` | HTTP 503 if generation fails |
-| `/explain-code` | `GEMINI_EXPLAIN_MODEL` | `GROQ_EXPLAIN_MODEL` | HTTP 502 if both providers fail |
+| Endpoint               | Primary model setting  | Fallback model setting | Failure behaviour                                                                       |
+| ---------------------- | ---------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `/generate`            | `GEMINI_MODEL`         | `GROQ_MODEL`           | Queue errors return 503; background generation failures are handled by the job pipeline |
+| `/generate-syllabus`   | `GEMINI_MODEL`         | `GROQ_MODEL`           | HTTP 503 if generation fails                                                            |
+| `/generate-quiz`       | `GEMINI_MODEL`         | `GROQ_MODEL`           | Returns an empty `questions` array after failed attempts                                |
+| `/generate-flashcards` | `GEMINI_MODEL`         | `GROQ_MODEL`           | HTTP 503 if generation fails                                                            |
+| `/explain-code`        | `GEMINI_EXPLAIN_MODEL` | `GROQ_EXPLAIN_MODEL`   | HTTP 502 if both providers fail                                                         |
 
 ## 6. Timeout and Validation
 
@@ -271,15 +271,15 @@ A provider response that cannot be parsed or does not satisfy the expected valid
 
 ## 7. Troubleshooting
 
-| Problem | What to check |
-|---|---|
-| Gemini client is unavailable | Check that `GEMINI_API_KEY` is configured |
-| Groq fallback is unavailable | Check that `GROQ_API_KEY` is configured |
-| Provider request times out | Check provider connectivity and `LLM_TIMEOUT_SECONDS` |
-| Syllabus or quiz output cannot be parsed | Check whether the provider returned valid JSON |
-| Flashcard generation fails | Check the transcript, requested count, and generated card structure |
-| Lesson generation is busy | Check active lesson jobs and `MAX_ACTIVE_LESSON_JOBS` |
-| Code explanation fails | Check both provider keys and the configured explanation models |
+| Problem                                  | What to check                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| Gemini client is unavailable             | Check that `GEMINI_API_KEY` is configured                           |
+| Groq fallback is unavailable             | Check that `GROQ_API_KEY` is configured                             |
+| Provider request times out               | Check provider connectivity and `LLM_TIMEOUT_SECONDS`               |
+| Syllabus or quiz output cannot be parsed | Check whether the provider returned valid JSON                      |
+| Flashcard generation fails               | Check the transcript, requested count, and generated card structure |
+| Lesson generation is busy                | Check active lesson jobs and `MAX_ACTIVE_LESSON_JOBS`               |
+| Code explanation fails                   | Check both provider keys and the configured explanation models      |
 
 ## 8. Summary
 
