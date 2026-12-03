@@ -1,0 +1,61 @@
+
+digraph G {
+ graph [rankdir=LR, bgcolor="#F7F9FC", pad="0.35", nodesep="0.42", ranksep="0.72",
+        splines=ortho, fontname="Arial", label="AI MENTOR — PRODUCTION TARGET ARCHITECTURE",
+        labelloc=t, fontsize=25, fontcolor="#14243A"];
+ node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+       color="#C7D2E2", penwidth=1.25, fontcolor="#14243A", margin="0.16,0.12"];
+ edge [fontname="Arial", fontsize=9, color="#60758E", penwidth=1.35, arrowsize=0.75];
+ subgraph cluster_client {
+  label="PRESENTATION"; color="#B9C9E0"; style="rounded,filled"; fillcolor="#EDF3FB"; fontsize=14; fontcolor="#24466D";
+  learner [label="LEARNER / ADMIN\nBrowser", fillcolor="#FFFFFF"];
+  web [label="WEB APPLICATION\nReact + TypeScript\nResponsive UI • API client\nTanStack Query (recommended)", fillcolor="#DCEBFA"];
+  learner -> web [label="HTTPS"];
+ }
+ subgraph cluster_api {
+  label="APPLICATION / DOMAIN LAYER — MODULAR MONOLITH"; color="#8BB9D5"; style="rounded,filled"; fillcolor="#EAF5FA"; fontsize=14; fontcolor="#1D5978";
+  edgeapi [label="API EDGE\nExpress routes • request validation\nJWT/session • RBAC • ownership\nrate limits • versioned REST", fillcolor="#D5ECF7"];
+  identity [label="IDENTITY & LEARNER\nAuth • onboarding • profile\nskill claims • learner settings", fillcolor="#FFFFFF"];
+  assessment [label="ASSESSMENT\nQuiz lifecycle • server scoring\nverified skill levels • answer-key protection", fillcolor="#FFFFFF"];
+  career [label="CAREER & PATH\nRole fit • skill gaps • prerequisites\nDETERMINISTIC path ordering", fillcolor="#FFFFFF"];
+  learning [label="LEARNING CONTENT\nTopic progress • lesson checks\ncontent retrieval • dashboard read model", fillcolor="#FFFFFF"];
+  admin [label="ADMIN / OPERATIONS\nRole seeds • prompt config\nfeature flags • audit views", fillcolor="#FFFFFF"];
+  edgeapi -> identity; edgeapi -> assessment; edgeapi -> career; edgeapi -> learning; edgeapi -> admin;
+ }
+ subgraph cluster_ai {
+  label="AI CONTENT PLANE — CENTRALIZED ORCHESTRATION"; color="#9BCDBD"; style="rounded,filled"; fillcolor="#EDF8F4"; fontsize=14; fontcolor="#21634D";
+  orchestrator [label="LLM ORCHESTRATOR\nTask routing • prompt registry\nmodel selection • retries / fallback\nquota • token & cost tracking", fillcolor="#D7F0E6"];
+  cache [label="CACHE / QUOTA CHECK\nCache key • reuse • per-user limits\nNo personal data in prompts", fillcolor="#FFFFFF"];
+  validate [label="OUTPUT QUALITY GATE\nJSON/schema • safety • relevance\ntechnical checks • content scoring\nreject / retry / persist", fillcolor="#FFFFFF"];
+  sandbox [label="OPTIONAL ISOLATED CODE EVALUATOR\nSeparate hardened runtime\nNetwork off • CPU/RAM/time limits\nOnly when practical coding is approved", fillcolor="#FFF4DF", color="#D7B36D"];
+  gemini [label="GEMINI\nPrimary provider", fillcolor="#FFFFFF"];
+  groq [label="GROQ\nBackup provider", fillcolor="#FFFFFF"];
+  orchestrator -> cache; cache -> gemini [label="miss / selected"];
+  cache -> groq [label="fallback route"];
+  gemini -> validate; groq -> validate;
+ }
+ subgraph cluster_data {
+  label="DATA LAYER"; color="#C7B5E2"; style="rounded,filled"; fillcolor="#F5F0FB"; fontsize=14; fontcolor="#59427D";
+  pg [label="POSTGRESQL / NEONDB\nSYSTEM OF RECORD\nUsers • profile • skills • roles\nassessments • paths • progress\noutlines • lessons • audit / AI logs*", fillcolor="#E9DDF7"];
+  redis [label="REDIS\nDisposable cache / rate counters\nOptional later job queue\nNot durable learner storage", fillcolor="#FFFFFF"];
+ }
+ subgraph cluster_ops {
+  label="CROSS-CUTTING PRODUCTION CONTROLS"; color="#D9B8A8"; style="rounded,filled"; fillcolor="#FBF2ED"; fontsize=14; fontcolor="#854D35";
+  obs [label="OBSERVABILITY\nOpenTelemetry • structured logs\nmetrics • traces • alerts • error tracking", fillcolor="#FFFFFF"];
+  sec [label="SECURITY & DELIVERY\nSecrets • TLS • least privilege\nCI/CD • staging • migrations\nbackup / restore • rollback", fillcolor="#FFFFFF"];
+ }
+ web -> edgeapi [label="REST / JSON"];
+ identity -> pg; assessment -> pg; career -> pg; learning -> pg; admin -> pg;
+ orchestrator -> validate [label="generated response"];
+ validate -> pg [label="validated content"];
+ cache -> redis [dir=both, label="cache / quota"];
+ learning -> orchestrator [label="outline / lesson / quiz generation"];
+ assessment -> orchestrator [label="question generation"];
+ sandbox -> assessment [label="evaluation result"];
+ edgeapi -> obs [style=dashed]; orchestrator -> obs [style=dashed]; pg -> obs [style=dashed];
+ sec -> edgeapi [style=dashed, arrowhead=none]; sec -> pg [style=dashed, arrowhead=none];
+ {rank=same; gemini; groq}
+ note [shape=note, fillcolor="#FFF9E8", color="#E4C77D", fontsize=10,
+       label="PHASE 1 RULE: no separate queue. Add workers only when approved asynchronous workloads justify them.\n*New operational tables are proposed additions, not part of the original 12-table SRS schema."];
+ pg -> note [style=invis];
+}

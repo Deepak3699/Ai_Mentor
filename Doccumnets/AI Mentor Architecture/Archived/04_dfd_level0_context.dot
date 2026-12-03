@@ -1,0 +1,19 @@
+
+digraph G {
+ graph [rankdir=LR, bgcolor="#F7F9FC", pad="0.35", nodesep="0.55", ranksep="0.8",
+        splines=ortho, fontname="Arial", label="AI MENTOR — DFD LEVEL 0 (SYSTEM CONTEXT)",
+        labelloc=t, fontsize=24, fontcolor="#14243A"];
+ node [fontname="Arial", fontsize=12, color="#AABBD0", penwidth=1.4, fontcolor="#14243A", margin="0.2,0.14"];
+ edge [fontname="Arial", fontsize=10, color="#60758E", penwidth=1.5, arrowsize=0.8];
+ learner [shape=box, style="rounded,filled", fillcolor="#E4EEFA", label="LEARNER\nProfile • role choice\nskill claims • quiz answers\nlesson-check answers"];
+ mentor [shape=ellipse, style="filled", fillcolor="#DCEBFA", color="#3977A8", penwidth=2.2,
+         label="AI MENTOR SYSTEM\nOnboarding • assessment\nrole fit • skill gaps • path\nAI lessons • progress dashboard"];
+ providers [shape=box, style="rounded,filled", fillcolor="#E4F4ED", label="AI PROVIDERS\nGemini (primary)\nGroq (backup)"];
+ maintainer [shape=box, style="rounded,filled", fillcolor="#FFF2DF", label="MAINTAINER / TEAM\nRole seeds • syllabus mapping\nprompt versions • safety config"];
+ learner -> mentor [label="Profile data, selections,\nanswers, learning activity"];
+ mentor -> learner [label="Quiz questions/results,\ncareer path, lessons,\nprogress and errors"];
+ mentor -> providers [label="Task-specific prompts\n(skill/topic/level only)"];
+ providers -> mentor [label="Generated questions,\noutlines, lesson content"];
+ maintainer -> mentor [label="Approved configuration,\nseed data and releases"];
+ mentor -> maintainer [label="Health, usage, validation\nand audit information"];
+}

@@ -1,10 +1,10 @@
-import admin from "firebase-admin";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
 import serviceAccount from "./serviceAccountKey.json" with { type: "json" };
 
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+if (!getApps().length) {
+  initializeApp({
+    credential: cert(serviceAccount),
   });
 }
 
-export default admin;
+export default { initializeApp, cert, getApps };

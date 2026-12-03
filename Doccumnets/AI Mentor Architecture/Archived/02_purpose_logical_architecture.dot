@@ -1,0 +1,46 @@
+
+digraph G {
+ graph [rankdir=TB, bgcolor="#F7F9FC", pad="0.35", nodesep="0.42", ranksep="0.58",
+        splines=ortho, fontname="Arial", label="AI MENTOR — PURPOSE-ORIENTED LOGICAL ARCHITECTURE",
+        labelloc=t, fontsize=24, fontcolor="#14243A"];
+ node [shape=box, style="rounded,filled", fontname="Arial", fontsize=11,
+       color="#C7D2E2", penwidth=1.2, fontcolor="#14243A", margin="0.18,0.12"];
+ edge [fontname="Arial", fontsize=9, color="#60758E", penwidth=1.3, arrowsize=0.75];
+ user [label="LEARNER / ADMIN\nGoals • profile • answers • feedback", fillcolor="#E4EEFA"];
+ ui [label="1  EXPERIENCE LAYER\nReact + TypeScript\nOnboarding • quizzes • career dashboard • lessons", fillcolor="#DCEBFA"];
+ api [label="2  TRUST & API LAYER\nExpress API • authentication • RBAC\nrequest validation • ownership • quotas", fillcolor="#D5ECF7"];
+ subgraph cluster_domain {
+  label="3  CORE PRODUCT LOGIC — DETERMINISTIC WHERE POSSIBLE";
+  color="#8BB9D5"; style="rounded,filled"; fillcolor="#EAF5FA"; fontsize=13; fontcolor="#1D5978";
+  p1 [label="LEARNER PROFILE\nStore study details and claimed skills", fillcolor="#FFFFFF"];
+  p2 [label="SKILL VERIFICATION\nGenerate quiz • score on server\nupdate verified level", fillcolor="#FFFFFF"];
+  p3 [label="CAREER INTELLIGENCE\nRole fit • skill gap • prerequisites\nordered learning path", fillcolor="#FFFFFF"];
+  p4 [label="LEARNING PROGRESS\nTopic checks • completion\nnext topic • dashboard", fillcolor="#FFFFFF"];
+  p1 -> p2 -> p3 -> p4;
+ }
+ subgraph cluster_ai {
+  label="4  AI CONTENT SERVICES — GENERATIVE, NOT AUTHORITATIVE";
+  color="#9BCDBD"; style="rounded,filled"; fillcolor="#EDF8F4"; fontsize=13; fontcolor="#21634D";
+  ai1 [label="AI ORCHESTRATION\nPrompt registry • model routing\nGemini primary • Groq backup", fillcolor="#D7F0E6"];
+  ai2 [label="QUALITY & SAFETY GATE\nSchema • safety • relevance\ntechnical validation • usage logs", fillcolor="#FFFFFF"];
+  ai1 -> ai2;
+ }
+ subgraph cluster_store {
+  label="5  PERSISTENCE & OPERATIONS";
+  color="#C7B5E2"; style="rounded,filled"; fillcolor="#F5F0FB"; fontsize=13; fontcolor="#59427D";
+  db [label="POSTGRESQL / NEONDB\nDurable learner and product data\n12 SRS tables + approved additive tables", fillcolor="#E9DDF7"];
+  redis [label="REDIS\nRate-limit counters • cache\nDisposable, rebuildable data", fillcolor="#FFFFFF"];
+  ops [label="OPERATIONS\nMetrics • logs • traces • alerts\nCI/CD • backups • restore • rollback", fillcolor="#FBEEE8"];
+ }
+ user -> ui -> api -> p1;
+ p2 -> ai1 [label="question generation"];
+ p3 -> db [label="deterministic result"];
+ p4 -> ai1 [label="lesson / outline request"];
+ ai2 -> p4 [label="validated learning content"];
+ p1 -> db; p2 -> db; p4 -> db;
+ api -> redis [dir=both, label="limits / cache"];
+ db -> ops [style=dashed]; ai1 -> ops [style=dashed]; api -> ops [style=dashed];
+ rule [shape=note, fillcolor="#FFF9E8", color="#E4C77D",
+       label="PRODUCT RULES\n• Quiz scoring, role fit, gap calculation and path ordering stay deterministic.\n• Lesson quiz completion does NOT increase verified skill level.\n• AI output is untrusted until validated.\n• PostgreSQL is source of truth; Redis is not."];
+ ops -> rule [style=invis];
+}

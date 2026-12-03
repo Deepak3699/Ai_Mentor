@@ -1,0 +1,40 @@
+
+digraph G {
+ graph [rankdir=LR, bgcolor="#F7F9FC", pad="0.35", nodesep="0.35", ranksep="0.55",
+        splines=ortho, fontname="Arial", label="AI MENTOR — DFD LEVEL 1 (PROCESSES & DATA STORES)",
+        labelloc=t, fontsize=23, fontcolor="#14243A"];
+ node [fontname="Arial", fontsize=10, color="#AABBD0", penwidth=1.2, fontcolor="#14243A", margin="0.16,0.11"];
+ edge [fontname="Arial", fontsize=8.5, color="#60758E", penwidth=1.2, arrowsize=0.7];
+ learner [shape=box, style="rounded,filled", fillcolor="#E4EEFA", label="LEARNER"];
+ p1 [shape=ellipse, style=filled, fillcolor="#DCEBFA", label="P1\nPROFILE"];
+ p2 [shape=ellipse, style=filled, fillcolor="#DCEBFA", label="P2\nASSESS"];
+ p3 [shape=ellipse, style=filled, fillcolor="#DCEBFA", label="P3\nCAREER"];
+ p4 [shape=ellipse, style=filled, fillcolor="#D7F0E6", label="P4\nGENERATE CONTENT"];
+ p5 [shape=ellipse, style=filled, fillcolor="#DCEBFA", label="P5\nLESSON CHECK"];
+ p6 [shape=ellipse, style=filled, fillcolor="#DCEBFA", label="P6\nDASHBOARD"];
+ d1 [shape=cylinder, style=filled, fillcolor="#F5F0FB", label="D1 LEARNER\nUsers • Student_Profile"];
+ d2 [shape=cylinder, style=filled, fillcolor="#F5F0FB", label="D2 SKILL / ROLE\nSkills • Roles • Role_Skills"];
+ d3 [shape=cylinder, style=filled, fillcolor="#F5F0FB", label="D3 ASSESSMENT\nStudent_Skills • Quiz_*"];
+ d4 [shape=cylinder, style=filled, fillcolor="#F5F0FB", label="D4 LEARNING\nLearning_Path • Topic_Progress"];
+ d5 [shape=cylinder, style=filled, fillcolor="#F5F0FB", label="D5 CONTENT\nTopic_Outlines • Lessons"];
+ ai [shape=box, style="rounded,filled", fillcolor="#E4F4ED", label="AI ORCHESTRATOR\nGemini / Groq"];
+ learner -> p1 [label="profile / claims"];
+ p1 -> d1 [label="save profile"];
+ p1 -> d3 [label="claimed skills"];
+ d2 -> p2 [label="skill catalog"];
+ p2 -> learner [label="quiz questions / result"];
+ learner -> p2 [label="answers"];
+ p2 -> d3 [label="score / verified level"];
+ d3 -> p3 [label="verified skills"];
+ d2 -> p3 [label="role targets / prerequisites"];
+ p3 -> d4 [label="deterministic path"];
+ d4 -> p4 [label="path topics"];
+ p4 -> d5 [label="validated outline / lesson"];
+ p4 -> ai [label="generation request"];
+ ai -> p4 [label="generated output"];
+ d5 -> p5 [label="lesson / quiz"];
+ learner -> p5 [label="lesson-check answers"];
+ p5 -> d4 [label="topic completion only"];
+ d1 -> p6; d3 -> p6; d4 -> p6; d5 -> p6;
+ p6 -> learner [label="dashboard / next topic"];
+}
