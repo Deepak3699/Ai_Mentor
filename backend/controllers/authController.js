@@ -3,7 +3,7 @@ import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import { Op } from "sequelize";
 import { ensureProfileCompleteness, formatFullName } from "../utils/userUtils.js";
-import admin from "firebase-admin";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { authServices } from "../services/authExternalServices.js";
 import {
   AppError,
@@ -17,13 +17,13 @@ import {
 // Initialize Firebase Admin only outside tests and only when real keys are provided.
 if (process.env.NODE_ENV !== "test") {
   if (
-    !admin.apps.length &&
+    !getApps().length &&
     process.env.FIREBASE_PRIVATE_KEY &&
     process.env.FIREBASE_PRIVATE_KEY.length > 50
   ) {
     try {
-      admin.initializeApp({
-        credential: admin.credential.cert({
+      initializeApp({
+        credential: cert({
           projectId: process.env.FIREBASE_PROJECT_ID,
           clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
           privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),

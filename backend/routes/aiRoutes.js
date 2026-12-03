@@ -2,7 +2,11 @@ import AIVideo from "../models/AIVideo.js";
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
-import { generateVideoSchema, explainCodeSchema } from "../schemas/aiSchema.js";
+import {
+  generateVideoSchema,
+  explainCodeSchema,
+  chunkTextSchema,
+} from "../schemas/aiSchema.js";
 import { getCourseAndLessonTitles } from "../controllers/courseController.js";
 import Preferences from "../models/Preference.js";
 import { getVideoQueue } from "../queues/videoQueue.js";
@@ -630,6 +634,43 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
     console.error("❌ Proxy Error:", error.message);
     res.status(500).json({
       error: "Failed to load video via proxy",
+    });
+  }
+});
+
+router.post("/chunk-text", protect, validate(chunkTextSchema), async (req, res) => {
+  const serviceUrl = process.env.AI_SERVICE_URL;
+  const serviceKey = process.env.AI_SERVICE_KEY;
+
+  if (!serviceUrl || !serviceKey) {
+    return res.status(503).json({
+      message: "Text chunking service is not configured",
+    });
+  }
+
+  try {
+    const response = await fetch(`${serviceUrl.replace(/\/+$/, "")}/chunk-text`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-service-key": serviceKey,
+      },
+      body: JSON.stringify(req.body),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status === 413 ? 413 : 502).json({
+        message: "Text chunking service failed to process the document",
+      });
+    }
+
+    return res.json(await response.json());
+  } catch (error) {
+    console.error("AI text chunking error:", error.message);
+
+    return res.status(502).json({
+      message: "Unable to chunk this document right now",
     });
   }
 });

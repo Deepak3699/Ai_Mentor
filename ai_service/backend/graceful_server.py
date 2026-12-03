@@ -1,3 +1,5 @@
+import logging
+
 from uvicorn import Config
 from uvicorn.server import Server
 
@@ -11,7 +13,7 @@ class GracefulServer(Server):
 
 
 if __name__ == "__main__":
-    api.configure_logging()
+    logging.basicConfig(level=logging.INFO)
     config = Config(
         "backend.main:app",
         host="127.0.0.1",
