@@ -24,6 +24,7 @@ import LoadingSpinner from "../components/common/LoadingSpinner";
 import toast from "react-hot-toast";
 
 import { ChevronRight, Home } from "lucide-react";
+import { Helmet } from "react-helmet-async";
 
 const TRANSCRIPT_PANEL_ID = "lesson-transcript-panel";
 
@@ -929,142 +930,151 @@ export default function Learning() {
   );
   const coursePercent = allLessons.length ? (completedCount / allLessons.length) * 100 : 0;
   return (
-    <div className="lw-page">
-      <div className="lw-inner" ref={workspaceRef}>
-        <nav className="lw-breadcrumb" aria-label={t("learning.workspace.breadcrumb")}>
-          <button type="button" aria-label={t("nav.dashboard")} onClick={() => navigate("/")}>
-            <Home aria-hidden="true" />
-          </button>
-          <ChevronRight aria-hidden="true" />
-          <button type="button" onClick={() => navigate("/courses")}>
-            {t("learning.my_course")}
-          </button>
-          <ChevronRight aria-hidden="true" />
-          <span>{currentModule?.title}</span>
-        </nav>
-        <header className="lw-heading">
-          <span className="lw-eyebrow">
-            {t("learning.workspace.lesson")} {Math.max(0, currentLessonIndex + 1)} /{" "}
-            {allLessons.length}
-          </span>
-          <h1>{currentLesson?.title}</h1>
-        </header>
-        <LearningToolbar
-          modules={modules}
-          currentLesson={currentLesson}
-          title={currentLesson?.title}
-          moduleTitle={currentModule?.title}
-          onLessonSelect={handleLessonClick}
-          progress={coursePercent}
-          completed={completedCount}
-          total={allLessons.length}
-          selectedVoice={selectedCelebrity}
-          onVoiceOpen={() => setIsCelebrityModalOpen(true)}
-          transcriptOpen={isTranscriptOpen}
-          onTranscriptToggle={() => setIsTranscriptOpen((open) => !open)}
-          transcriptRef={transcriptToggleRef}
-          transcriptId={TRANSCRIPT_PANEL_ID}
+    <>
+      <Helmet>
+        <title>{currentLesson?.title || "Learning"} | UptoSkills</title>
+        <meta
+          name="description"
+          content="Watch lessons, follow transcripts, and track your learning progress on UptoSkills."
         />
-        <div className="lw-workspace" data-inspector={isTranscriptOpen && !isTranscriptDrawer}>
-          <div className="lw-media-column">
-            <div className="lw-video-card" ref={videoCardRef}>
-              <VideoPlayer
-                title={currentLesson?.title}
-                moduleTitle={currentModule?.title}
-                aiVideoUrl={aiVideoUrl}
-                selectedCelebrity={selectedCelebrity}
-                activeCaption={activeCaption}
-                playerContainerRef={playerContainerRef}
-                videoRef={videoRef}
-                handleProgress={handleProgress}
-                isAIVideoLoading={isAIVideoLoading}
-                isPlaying={isPlaying}
-                volume={volume}
-                isMuted={isMuted}
-                progress={progress}
-                isFullscreen={isFullscreen}
-                duration={duration}
-                currentTime={currentTime}
-                togglePlay={togglePlay}
-                handleVolumeChange={handleVolumeChange}
-                toggleMute={toggleMute}
-                toggleFullscreen={toggleFullscreen}
-                formatTime={formatTime}
-                onCancelGeneration={cancelGeneration}
-                onPlaybackChange={setIsPlaying}
-                generationError={aiGenerationError}
-                onRetryGeneration={handleRetryGeneration}
-                playbackBlocked={isCelebrityModalOpen || isFlashcardStudyOpen}
-              />
-            </div>
-
-            <LessonActions
-              index={currentLessonIndex}
-              total={allLessons.length}
-              onPrevious={handlePrevious}
-              onNext={handleNext}
-              navigating={isNavigating}
-              showFlashcards={isCurrentLessonCompleted}
-              flashcardsDisabled={!generatedTextContent?.trim() || isAIVideoLoading}
-              onFlashcards={() => setIsFlashcardStudyOpen(true)}
-            />
-            <details className="lw-shortcuts">
-              <summary>{t("learning.workspace.shortcuts")}</summary>
-              <div>
-                {[
-                  ["Space / K", t("learning.workspace.play_pause")],
-                  ["N", t("learning.next")],
-                  ["P", t("learning.previous")],
-                  ["M", t("learning.workspace.mute")],
-                  ["F", t("learning.workspace.fullscreen")],
-                ].map(([key, label]) => (
-                  <span key={key}>
-                    <kbd>{key}</kbd>
-                    {label}
-                  </span>
-                ))}
-              </div>
-            </details>
-          </div>
-          <AITranscript
-            id={TRANSCRIPT_PANEL_ID}
-            isDrawer={isTranscriptDrawer}
-            isOpen={isTranscriptOpen}
-            isLoading={isTranscriptLoading}
-            error={transcriptError}
-            onClose={closeTranscript}
-            captions={captions}
-            currentTime={currentTime}
-            activeCaptionRef={activeCaptionRef}
-            containerRef={transcriptContainerRef}
-            onTranscriptClick={handleTranscriptClick}
-            formatTime={formatTime}
+      </Helmet>
+      <div className="lw-page">
+        <div className="lw-inner" ref={workspaceRef}>
+          <nav className="lw-breadcrumb" aria-label={t("learning.workspace.breadcrumb")}>
+            <button type="button" aria-label={t("nav.dashboard")} onClick={() => navigate("/")}>
+              <Home aria-hidden="true" />
+            </button>
+            <ChevronRight aria-hidden="true" />
+            <button type="button" onClick={() => navigate("/courses")}>
+              {t("learning.my_course")}
+            </button>
+            <ChevronRight aria-hidden="true" />
+            <span>{currentModule?.title}</span>
+          </nav>
+          <header className="lw-heading">
+            <span className="lw-eyebrow">
+              {t("learning.workspace.lesson")} {Math.max(0, currentLessonIndex + 1)} /{" "}
+              {allLessons.length}
+            </span>
+            <h1>{currentLesson?.title}</h1>
+          </header>
+          <LearningToolbar
+            modules={modules}
+            currentLesson={currentLesson}
+            title={currentLesson?.title}
+            moduleTitle={currentModule?.title}
+            onLessonSelect={handleLessonClick}
+            progress={coursePercent}
+            completed={completedCount}
+            total={allLessons.length}
+            selectedVoice={selectedCelebrity}
+            onVoiceOpen={() => setIsCelebrityModalOpen(true)}
+            transcriptOpen={isTranscriptOpen}
+            onTranscriptToggle={() => setIsTranscriptOpen((open) => !open)}
+            transcriptRef={transcriptToggleRef}
+            transcriptId={TRANSCRIPT_PANEL_ID}
           />
+          <div className="lw-workspace" data-inspector={isTranscriptOpen && !isTranscriptDrawer}>
+            <div className="lw-media-column">
+              <div className="lw-video-card" ref={videoCardRef}>
+                <VideoPlayer
+                  title={currentLesson?.title}
+                  moduleTitle={currentModule?.title}
+                  aiVideoUrl={aiVideoUrl}
+                  selectedCelebrity={selectedCelebrity}
+                  activeCaption={activeCaption}
+                  playerContainerRef={playerContainerRef}
+                  videoRef={videoRef}
+                  handleProgress={handleProgress}
+                  isAIVideoLoading={isAIVideoLoading}
+                  isPlaying={isPlaying}
+                  volume={volume}
+                  isMuted={isMuted}
+                  progress={progress}
+                  isFullscreen={isFullscreen}
+                  duration={duration}
+                  currentTime={currentTime}
+                  togglePlay={togglePlay}
+                  handleVolumeChange={handleVolumeChange}
+                  toggleMute={toggleMute}
+                  toggleFullscreen={toggleFullscreen}
+                  formatTime={formatTime}
+                  onCancelGeneration={cancelGeneration}
+                  onPlaybackChange={setIsPlaying}
+                  generationError={aiGenerationError}
+                  onRetryGeneration={handleRetryGeneration}
+                  playbackBlocked={isCelebrityModalOpen || isFlashcardStudyOpen}
+                />
+              </div>
+
+              <LessonActions
+                index={currentLessonIndex}
+                total={allLessons.length}
+                onPrevious={handlePrevious}
+                onNext={handleNext}
+                navigating={isNavigating}
+                showFlashcards={isCurrentLessonCompleted}
+                flashcardsDisabled={!generatedTextContent?.trim() || isAIVideoLoading}
+                onFlashcards={() => setIsFlashcardStudyOpen(true)}
+              />
+              <details className="lw-shortcuts">
+                <summary>{t("learning.workspace.shortcuts")}</summary>
+                <div>
+                  {[
+                    ["Space / K", t("learning.workspace.play_pause")],
+                    ["N", t("learning.next")],
+                    ["P", t("learning.previous")],
+                    ["M", t("learning.workspace.mute")],
+                    ["F", t("learning.workspace.fullscreen")],
+                  ].map(([key, label]) => (
+                    <span key={key}>
+                      <kbd>{key}</kbd>
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </details>
+            </div>
+            <AITranscript
+              id={TRANSCRIPT_PANEL_ID}
+              isDrawer={isTranscriptDrawer}
+              isOpen={isTranscriptOpen}
+              isLoading={isTranscriptLoading}
+              error={transcriptError}
+              onClose={closeTranscript}
+              captions={captions}
+              currentTime={currentTime}
+              activeCaptionRef={activeCaptionRef}
+              containerRef={transcriptContainerRef}
+              onTranscriptClick={handleTranscriptClick}
+              formatTime={formatTime}
+            />
+          </div>
         </div>
-      </div>
-      {isCelebrityModalOpen && (
-        <VoiceoverDialog
-          voices={celebrities}
-          selected={selectedCelebrity}
-          onApply={(voice) => {
-            if (!celebrities.includes(voice)) return;
-            playRequestedRef.current = true;
-            if (voice === selectedCelebrity) {
-              if (aiVideoUrl && !isAIVideoLoading) setIsPlaying(true);
-              else if (!isAIVideoLoading) handleRetryGeneration();
-            } else setSelectedCelebrity(voice);
-          }}
-          onClose={() => setIsCelebrityModalOpen(false)}
+        {isCelebrityModalOpen && (
+          <VoiceoverDialog
+            voices={celebrities}
+            selected={selectedCelebrity}
+            onApply={(voice) => {
+              if (!celebrities.includes(voice)) return;
+              playRequestedRef.current = true;
+              if (voice === selectedCelebrity) {
+                if (aiVideoUrl && !isAIVideoLoading) setIsPlaying(true);
+                else if (!isAIVideoLoading) handleRetryGeneration();
+              } else setSelectedCelebrity(voice);
+            }}
+            onClose={() => setIsCelebrityModalOpen(false)}
+          />
+        )}
+        <FlashcardStudy
+          open={isFlashcardStudyOpen}
+          onClose={() => setIsFlashcardStudyOpen(false)}
+          courseId={courseId}
+          lessonId={currentLesson?.id}
+          lessonTitle={currentLesson?.title}
+          transcript={generatedTextContent}
         />
-      )}
-      <FlashcardStudy
-        open={isFlashcardStudyOpen}
-        onClose={() => setIsFlashcardStudyOpen(false)}
-        courseId={courseId}
-        lessonId={currentLesson?.id}
-        lessonTitle={currentLesson?.title}
-        transcript={generatedTextContent}
-      />
-    </div>
+      </div>
+    </>
   );
 }
