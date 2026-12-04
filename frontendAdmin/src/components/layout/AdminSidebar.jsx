@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -87,9 +86,7 @@ function AdminSidebar({
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           <ChevronRight
-            className={`w-5 h-5 transition-transform duration-300 ${
-              collapsed ? "rotate-180" : ""
-            }`}
+            className={`w-5 h-5 transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
             strokeWidth={2.5}
           />
         </button>
@@ -104,16 +101,8 @@ function AdminSidebar({
             }}
             className="flex items-center justify-center gap-3"
           >
-            <img
-              src="/upto.png"
-              alt="UptoSkills"
-              className="h-9 w-auto"
-            />
-            {!isCompact && (
-              <span className="text-xl font-bold text-white">
-                UPTOSKILLS
-              </span>
-            )}
+            <img src="/upto.png" alt="UptoSkills" className="h-9 w-auto" />
+            {!isCompact && <span className="text-xl font-bold text-white">UPTOSKILLS</span>}
           </Link>
 
           <button
@@ -178,25 +167,17 @@ function AdminSidebar({
                       flex-shrink-0 w-9 h-9 rounded-lg
                       flex items-center justify-center
                       transition-colors duration-200
-                      ${
-                        active
-                          ? "bg-white/10"
-                          : "bg-slate-800/50 group-hover:bg-slate-700/70"
-                      }
+                      ${active ? "bg-white/10" : "bg-slate-800/50 group-hover:bg-slate-700/70"}
                     `}
                   >
                     <Icon
-                      className={`w-5 h-5 ${
-                        active ? "text-white" : "text-slate-400"
-                      }`}
+                      className={`w-5 h-5 ${active ? "text-white" : "text-slate-400"}`}
                       strokeWidth={2}
                     />
                   </div>
 
                   {/* Navigation Label */}
-                  {!isCompact && (
-                    <span className="truncate">{label}</span>
-                  )}
+                  {!isCompact && <span className="truncate">{label}</span>}
 
                   {/* Collapsed Tooltip */}
                   {isCompact && (
@@ -218,27 +199,24 @@ function AdminSidebar({
 
         {/* Footer */}
         <div className="p-3 border-t border-slate-800/50 space-y-3 shrink-0">
-
           {/* Super Admin Profile Card */}
           <div
             className={`flex items-center gap-3 p-3 bg-slate-900/60
               rounded-xl border border-slate-800/50
               ${isCompact ? "flex-col" : ""}`}
           >
-            <div className="w-10 h-10 rounded-full bg-orange-500
+            <div
+              className="w-10 h-10 rounded-full bg-orange-500
               flex items-center justify-center text-white
-              font-bold text-sm flex-shrink-0">
+              font-bold text-sm flex-shrink-0"
+            >
               SA
             </div>
 
             {!isCompact && (
               <div className="flex-1 min-w-0 text-left">
-                <p className="text-sm font-semibold text-white truncate">
-                  SUPER ADMIN
-                </p>
-                <p className="text-xs text-slate-400 truncate">
-                  Administrator
-                </p>
+                <p className="text-sm font-semibold text-white truncate">SUPER ADMIN</p>
+                <p className="text-xs text-slate-400 truncate">Administrator</p>
               </div>
             )}
 
@@ -285,21 +263,17 @@ function AdminSidebar({
           aria-modal="true"
           aria-labelledby="logout-title"
         >
-          <div className="bg-card border border-border/50
-            rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center">
-
+          <div
+            className="bg-card border border-border/50
+            rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center"
+          >
             <LogOut className="w-10 h-10 text-red-500 mx-auto mb-4" />
 
-            <h3
-              id="logout-title"
-              className="text-sm font-bold text-main mb-2"
-            >
+            <h3 id="logout-title" className="text-sm font-bold text-main mb-2">
               Logout
             </h3>
 
-            <p className="text-xs text-muted mb-6">
-              Are you sure you want to logout?
-            </p>
+            <p className="text-xs text-muted mb-6">Are you sure you want to logout?</p>
 
             <div className="flex gap-3">
               <button
