@@ -9,8 +9,8 @@ export const detectIntent = (message) => {
     text.includes("enrolled course") ||
     text.includes("my courses") ||
     text.includes("courses enrolled") ||
-    text.includes("what courses") ||
-    text.includes("which courses")
+    text.includes("what courses am i enrolled in") ||
+    text.includes("which courses am i enrolled in")
   ) {
     return {
       type: "course_info",
@@ -21,14 +21,12 @@ export const detectIntent = (message) => {
     text.includes("my preferences") ||
     text.includes("what are my preferences") ||
     text.includes("show my preferences") ||
-    text.includes("explanation type") ||
-    text.includes("learning style") ||
-    text.includes("teaching pace") ||
-    text.includes("example type") ||
-    text.includes("focus area") ||
-    text.includes("learning goal") ||
-    text.includes("experience level") ||
-    text.includes("weekly commitment")
+    text.includes("what is my learning goal") ||
+    text.includes("show my learning goal") ||
+    text.includes("what is my learning style") ||
+    text.includes("show my learning style") ||
+    text.includes("what is my experience level") ||
+    text.includes("show my experience level")
   ) {
     return {
       type: "preference_info",
@@ -36,10 +34,11 @@ export const detectIntent = (message) => {
   }
 
   if (
-    text.includes("theme") ||
-    text.includes("language setting") ||
-    text.includes("current language") ||
-    text.includes("my settings")
+    text.includes("my settings") ||
+    text.includes("show my settings") ||
+    text.includes("what are my settings") ||
+    text.includes("current language setting") ||
+    text.includes("what language is my app set to")
   ) {
     return {
       type: "settings_info",
@@ -76,17 +75,6 @@ export const detectIntent = (message) => {
     text.includes("go to settings") ||
     text.includes("open settings") ||
     text.includes("take me to settings")
-  ) {
-    return {
-      type: "navigation",
-      route: "/settings",
-    };
-  }
-
-  if (
-    text.includes("go to profile") ||
-    text.includes("open profile") ||
-    text.includes("take me to profile")
   ) {
     return {
       type: "navigation",
