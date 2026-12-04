@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import re
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 try:
     from .. import config
+    from .text_normalizer import normalize_text
 except ImportError:
     import config
+    from text_normalizer import normalize_text
 
 
 class PdfExtractionError(Exception):
@@ -44,10 +46,9 @@ class ExtractedPdfPage:
 
 
 def normalize_pdf_text(text: str) -> str:
-    """Normalize whitespace and join words split by line-end hyphens."""
+    """Join words split by PDF line wrapping, then apply shared normalization."""
     text = re.sub(r"(?<=\w)-[ \t]*\r?\n[ \t]*(?=\w)", "", text)
-    text = re.sub(r"\s+", " ", text)
-    return text.strip()
+    return normalize_text(text)
 
 
 async def extract_pdf_text(

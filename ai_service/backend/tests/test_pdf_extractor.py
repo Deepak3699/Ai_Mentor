@@ -20,6 +20,10 @@ EXTRACTOR_PATH = BACKEND_PATH / "services" / "pdf_extractor.py"
 if str(BACKEND_PATH) not in sys.path:
     sys.path.insert(0, str(BACKEND_PATH))
 
+SERVICES_PATH = BACKEND_PATH / "services"
+if str(SERVICES_PATH) not in sys.path:
+    sys.path.insert(0, str(SERVICES_PATH))
+
 spec = importlib.util.spec_from_file_location(
     "pdf_extractor_under_test",
     EXTRACTOR_PATH,
