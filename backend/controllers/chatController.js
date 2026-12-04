@@ -6,7 +6,6 @@ import Preference from "../models/Preference.js";
 import { AppError, forwardError } from "../utils/error.js";
 import { detectIntent } from "../services/intentService.js";
 import { normalizeHistory } from "../services/chatHistory.js";
-import { detectNavigation } from "../services/navigationService.js";
 import { APP_ROUTES } from "../services/routeMap.js";
 
 export const getChatContext = async (req, res, next) => {
@@ -203,15 +202,6 @@ export const chatWithAssistant = async (req, res, next) => {
         You are enrolled in ${courses.length} course(s).
         Total completed lessons: ${completedLessons}
         ${courseProgress.join("\n")}`,
-      });
-    }
-
-    const detectedRoute = detectNavigation(message);
-
-    if (detectedRoute) {
-      return res.json({
-        reply: "I can take you there.",
-        route: detectedRoute,
       });
     }
 
