@@ -1,15 +1,15 @@
+
 import os
 
 from dotenv import load_dotenv
+
 if not os.getenv("PYTEST_CURRENT_TEST"):
     load_dotenv(override=False)
-
 
 
 def get_model_config(name: str, default: str) -> str:
     """Return a configured model name or its documented default."""
     return os.getenv(name, "").strip() or default
-
 
 
 # Required: Primary AI provider
@@ -54,15 +54,12 @@ CLOUDINARY_ENABLED = all([
 ])
 
 # Optional: RAG settings
-# Feature flag to enable or disable RAG functionality
 RAG_ENABLED = os.getenv("RAG_ENABLED", "false").strip().lower() in ("true", "1", "yes")
 
-# Embedding model and vector dimensions
 RAG_EMBEDDING_MODEL = os.getenv("RAG_EMBEDDING_MODEL") or "text-embedding-004"
 RAG_EMBEDDING_DIMENSIONS = int(os.getenv("RAG_EMBEDDING_DIMENSIONS", "768") or "768")
 RAG_EMBEDDING_BATCH_SIZE = int(os.getenv("RAG_EMBEDDING_BATCH_SIZE", "32") or "32")
 
-# Retrieval search parameters
 RAG_TOP_K = int(os.getenv("RAG_TOP_K", "4") or "4")
 RAG_MAX_TOP_K = int(os.getenv("RAG_MAX_TOP_K", "10") or "10")
 RAG_SIMILARITY_THRESHOLD = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.7") or "0.7")
@@ -71,7 +68,12 @@ RAG_SIMILARITY_THRESHOLD = float(os.getenv("RAG_SIMILARITY_THRESHOLD", "0.7") or
 RAG_CHUNK_SIZE = int(os.getenv("RAG_CHUNK_SIZE", "1000") or "1000")
 RAG_CHUNK_OVERLAP = int(os.getenv("RAG_CHUNK_OVERLAP", "200") or "200")
 RAG_MAX_CONTEXT_SIZE = int(os.getenv("RAG_MAX_CONTEXT_SIZE", "4000") or "4000")
-RAG_MAX_UPLOAD_BYTES = int(os.getenv("RAG_MAX_UPLOAD_BYTES", "10485760") or "10485760")  # 10 MB default
+RAG_MAX_UPLOAD_BYTES = int(os.getenv("RAG_MAX_UPLOAD_BYTES", "10485760") or "10485760")
+
+# PDF extraction safety limits
+PDF_MAX_BYTES = int(os.getenv("PDF_MAX_BYTES", "10485760"))
+PDF_MAX_PAGES = int(os.getenv("PDF_MAX_PAGES", "50"))
+PDF_TIMEOUT_SECONDS = float(os.getenv("PDF_TIMEOUT_SECONDS", "10"))
 
 
 def validate_config():
@@ -81,9 +83,16 @@ def validate_config():
     if MAX_ACTIVE_LESSON_JOBS < 1:
         raise ValueError("MAX_ACTIVE_LESSON_JOBS must be at least 1.")
 
+    # Validate PDF safety limits
+    if PDF_MAX_BYTES <= 0:
+        raise ValueError("PDF_MAX_BYTES must be greater than 0")
+    if PDF_MAX_PAGES <= 0:
+        raise ValueError("PDF_MAX_PAGES must be greater than 0")
+    if PDF_TIMEOUT_SECONDS <= 0:
+        raise ValueError("PDF_TIMEOUT_SECONDS must be greater than 0")
+
     # Only validate RAG settings when RAG is enabled
     if RAG_ENABLED:
-        # Embedding dimensions must be positive and within pgvector HNSW limit (max 2000)
         if RAG_EMBEDDING_DIMENSIONS <= 0:
             raise ValueError("RAG_EMBEDDING_DIMENSIONS must be greater than 0")
         if RAG_EMBEDDING_DIMENSIONS > 2000:
@@ -91,7 +100,6 @@ def validate_config():
         if RAG_EMBEDDING_BATCH_SIZE <= 0:
             raise ValueError("RAG_EMBEDDING_BATCH_SIZE must be greater than 0")
 
-        # Retrieval limits: top_k cannot exceed max_top_k
         if RAG_TOP_K <= 0:
             raise ValueError("RAG_TOP_K must be greater than 0")
         if RAG_MAX_TOP_K <= 0:
@@ -99,7 +107,6 @@ def validate_config():
         if RAG_TOP_K > RAG_MAX_TOP_K:
             raise ValueError("RAG_TOP_K cannot exceed RAG_MAX_TOP_K")
 
-        # Chunking rules: overlap must be non-negative and smaller than chunk size
         if RAG_CHUNK_SIZE <= 0:
             raise ValueError("RAG_CHUNK_SIZE must be greater than 0")
         if RAG_CHUNK_OVERLAP < 0:
@@ -107,11 +114,9 @@ def validate_config():
         if RAG_CHUNK_OVERLAP >= RAG_CHUNK_SIZE:
             raise ValueError("RAG_CHUNK_OVERLAP must be less than RAG_CHUNK_SIZE")
 
-        # Similarity threshold must be between 0.0 and 1.0
         if not (0.0 <= RAG_SIMILARITY_THRESHOLD <= 1.0):
             raise ValueError("RAG_SIMILARITY_THRESHOLD must be between 0.0 and 1.0")
 
-        # Context and upload size bounds
         if RAG_MAX_CONTEXT_SIZE <= 0:
             raise ValueError("RAG_MAX_CONTEXT_SIZE must be greater than 0")
         if RAG_MAX_UPLOAD_BYTES <= 0:
