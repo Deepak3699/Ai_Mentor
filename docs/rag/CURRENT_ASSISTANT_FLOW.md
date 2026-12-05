@@ -20,12 +20,12 @@ The AI assistant uses a three-tier request flow:
 
 ## 3. Technology and Component Overview
 
-| Layer | Technology / Library | Primary Responsibility | Key Source Files |
-|---|---|---|---|
-| Frontend UI | React, `react-router-dom`, `axios`, `lucide-react` | Floating chat widget, history trimming, API calls, client-side navigation | `frontend/src/components/common/FloatingAssistant.jsx`, `frontend/src/service/chatHistory.js` |
-| Backend API | Node.js, Express, `jsonwebtoken`, `express-rate-limit`, `zod`, Sequelize | Auth, rate limiting, validation, intent/navigation shortcuts, context building, AI proxy | `backend/server.js`, `backend/routes/assistantRoutes.js`, `backend/controllers/chatController.js` |
-| AI Microservice | Python 3.11, FastAPI, Pydantic, `google-genai` | Service-key auth, prompt assembly, Gemini chat inference, error classification | `ai_service/backend/main.py`, `ai_service/backend/api/v1/endpoints/assistant.py`, `ai_service/backend/services/assistant_service.py` |
-| LLM Provider | Google Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`) | Generates conversational replies and optional `ROUTE:/...` tags | `ai_service/backend/services/providers/gemini_provider.py`, `ai_service/backend/config.py` |
+| Layer           | Technology / Library                                                     | Primary Responsibility                                                                   | Key Source Files                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend UI     | React, `react-router-dom`, `axios`, `lucide-react`                       | Floating chat widget, history trimming, API calls, client-side navigation                | `frontend/src/components/common/FloatingAssistant.jsx`, `frontend/src/service/chatHistory.js`                                        |
+| Backend API     | Node.js, Express, `jsonwebtoken`, `express-rate-limit`, `zod`, Sequelize | Auth, rate limiting, validation, intent/navigation shortcuts, context building, AI proxy | `backend/server.js`, `backend/routes/assistantRoutes.js`, `backend/controllers/chatController.js`                                    |
+| AI Microservice | Python 3.11, FastAPI, Pydantic, `google-genai`                           | Service-key auth, prompt assembly, Gemini chat inference, error classification           | `ai_service/backend/main.py`, `ai_service/backend/api/v1/endpoints/assistant.py`, `ai_service/backend/services/assistant_service.py` |
+| LLM Provider    | Google Gemini (`GEMINI_MODEL`, default `gemini-2.5-flash`)               | Generates conversational replies and optional `ROUTE:/...` tags                          | `ai_service/backend/services/providers/gemini_provider.py`, `ai_service/backend/config.py`                                           |
 
 ---
 
@@ -70,15 +70,16 @@ Implemented in `frontend/src/components/common/FloatingAssistant.jsx` and `front
 ## 5. Backend API Routing
 
 In `backend/server.js`:
+
 - `app.use("/api/chat", chatRoutes);` (line 145)
 - `app.use("/api/assistant", assistantRoutes);` (line 146)
 
-| Mount Path | Route File | HTTP Method & Path | Full Endpoint | Middleware & Handler |
-|---|---|---|---|---|
-| `/api/assistant` | `backend/routes/assistantRoutes.js` | `POST /chat` | `POST /api/assistant/chat` | `protect`, `aiChatLimiter`, `validate(chatSchema)`, `chatWithAssistant` |
-| `/api/assistant` | `backend/routes/assistantRoutes.js` | `GET /context` | `GET /api/assistant/context` | `protect`, `getChatContext` |
-| `/api/chat` | `backend/routes/chatRoutes.js` | `POST /` | `POST /api/chat` | `protect`, `aiChatLimiter`, `validate(chatSchema)`, `chatWithAssistant` |
-| `/api/chat` | `backend/routes/chatRoutes.js` | `GET /context` | `GET /api/chat/context` | `protect`, `getChatContext` |
+| Mount Path       | Route File                          | HTTP Method & Path | Full Endpoint                | Middleware & Handler                                                    |
+| ---------------- | ----------------------------------- | ------------------ | ---------------------------- | ----------------------------------------------------------------------- |
+| `/api/assistant` | `backend/routes/assistantRoutes.js` | `POST /chat`       | `POST /api/assistant/chat`   | `protect`, `aiChatLimiter`, `validate(chatSchema)`, `chatWithAssistant` |
+| `/api/assistant` | `backend/routes/assistantRoutes.js` | `GET /context`     | `GET /api/assistant/context` | `protect`, `getChatContext`                                             |
+| `/api/chat`      | `backend/routes/chatRoutes.js`      | `POST /`           | `POST /api/chat`             | `protect`, `aiChatLimiter`, `validate(chatSchema)`, `chatWithAssistant` |
+| `/api/chat`      | `backend/routes/chatRoutes.js`      | `GET /context`     | `GET /api/chat/context`      | `protect`, `getChatContext`                                             |
 
 - **Difference between `/api/assistant` and `/api/chat`**: Both mount the exact same middleware chain and controller handlers (`chatWithAssistant` and `getChatContext`); only the URL paths differ (`POST /api/assistant/chat` vs `POST /api/chat`).
 - **Frontend Usage**: `FloatingAssistant.jsx` calls `POST /api/assistant/chat`.
@@ -88,6 +89,7 @@ In `backend/server.js`:
 ## 6. Authentication and Middleware Execution
 
 Global middleware in `backend/server.js` runs in order:
+
 1. `requestContext` (assigns `req.id`)
 2. `securityHeaders()`
 3. `cors(...)`
@@ -142,15 +144,16 @@ export const chatSchema = z.object({
 
 Implemented in `backend/services/chatHistory.js` and compared with `frontend/src/service/chatHistory.js`:
 
-| Rule / Limit | Frontend (`frontend/src/service/chatHistory.js`) | Backend (`backend/services/chatHistory.js`) |
-|---|---|---|
-| Max history entries | `10` (`MAX_HISTORY_MESSAGES`) | `20` (`MAX_HISTORY_ENTRIES`) |
-| Max characters per entry | `2000` (`MAX_MESSAGE_CHARS`) | `2000` (`MAX_HISTORY_ENTRY_CHARS`) |
-| Max total history characters | `8000` (`MAX_TOTAL_CHARS`, with `JOIN_CHARS = 2` per entry) | `8000` (`MAX_HISTORY_TOTAL_CHARS`) |
-| Allowed roles | Maps `"user"` -> `"user"`, else `"model"` | Only `"user"` and `"model"` (`ROLES = new Set(["user", "model"])`) |
-| Error behavior | Trims/drops oldest entries silently to stay under limits | Rejects invalid payloads with `400 BAD_REQUEST` via `HISTORY_ERRORS` |
+| Rule / Limit                 | Frontend (`frontend/src/service/chatHistory.js`)            | Backend (`backend/services/chatHistory.js`)                          |
+| ---------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| Max history entries          | `10` (`MAX_HISTORY_MESSAGES`)                               | `20` (`MAX_HISTORY_ENTRIES`)                                         |
+| Max characters per entry     | `2000` (`MAX_MESSAGE_CHARS`)                                | `2000` (`MAX_HISTORY_ENTRY_CHARS`)                                   |
+| Max total history characters | `8000` (`MAX_TOTAL_CHARS`, with `JOIN_CHARS = 2` per entry) | `8000` (`MAX_HISTORY_TOTAL_CHARS`)                                   |
+| Allowed roles                | Maps `"user"` -> `"user"`, else `"model"`                   | Only `"user"` and `"model"` (`ROLES = new Set(["user", "model"])`)   |
+| Error behavior               | Trims/drops oldest entries silently to stay under limits    | Rejects invalid payloads with `400 BAD_REQUEST` via `HISTORY_ERRORS` |
 
 Backend `normalizeHistory(history)` behavior:
+
 1. If `history === undefined`, returns `{ turns: [] }`.
 2. Rejects non-arrays (`HISTORY_ERRORS.NOT_ARRAY`: `"History must be an array"`) and arrays longer than `20` (`HISTORY_ERRORS.TOO_MANY`: `"History has too many entries"`).
 3. Validates every element is a non-null plain object with `role` in `{"user", "model"}` and `typeof entry.text === "string"` (`HISTORY_ERRORS.INVALID_ENTRY`: `"History contains an invalid entry"`). Extra fields are ignored.
@@ -168,15 +171,15 @@ Before calling the Python AI service, `chatController.js` loads `User` and `Pref
 
 ### Intents Handled Directly by the Backend (No AI Service Call)
 
-| Priority | Intent `type` | Trigger Substrings (examples) | Backend Behavior / Response |
-|---|---|---|---|
-| 1 | `course_info` | `"enrolled course"`, `"my courses"`, `"courses enrolled"`, `"what courses"`, `"which courses"` | Lists `user.purchasedCourses` titles or returns `"You are not enrolled in any courses."` |
-| 2 | `preference_info` | `"my preferences"`, `"what are my preferences"`, `"show my preferences"`, `"explanation type"`, `"learning style"`, `"teaching pace"`, `"example type"`, `"focus area"`, `"learning goal"`, `"experience level"`, `"weekly commitment"` | Formats fields from `Preference` model or returns `"No learning preferences found."` |
-| 3 | `settings_info` | `"theme"`, `"language setting"`, `"current language"`, `"my settings"` | Returns `user.settings?.appearance?.theme` (default `"light"`) and `language` (default `"en"`) |
-| 4 | `progress_info` | `"progress"`, `"how am i doing"`, `"completed lessons"`, `"learning progress"`, `"course progress"` | Sums `course.progress?.completedLessons?.length` across `purchasedCourses` |
-| 5 | `current_lesson` | `"current lesson"`, `"where was i"`, `"continue learning"` | Finds first course with `progress?.currentLesson`, resolves `Lesson.findByPk(lessonId)` if title is missing, returns `reply`, `route` (`/learning/${courseId}` if both IDs exist, else `null`), and `lessonId` |
-| 6 | `navigation` | `"go to settings"`, `"open profile"`, `"go to community"`, `"browse courses"`, `"watch history"`, `"go to dashboard"`, `"go to analytics"`, `"go to certificates"`, `"go to reports"`, etc. | Returns `{ reply: "You can open <route>", route: intent.route }` |
-| Fallback | `ai` | None of the above matched | Proceeds to `detectNavigation(message)` and then `askAssistantAI()` |
+| Priority | Intent `type`     | Trigger Substrings (examples)                                                                                                                                                                                                           | Backend Behavior / Response                                                                                                                                                                                    |
+| -------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | `course_info`     | `"enrolled course"`, `"my courses"`, `"courses enrolled"`, `"what courses"`, `"which courses"`                                                                                                                                          | Lists `user.purchasedCourses` titles or returns `"You are not enrolled in any courses."`                                                                                                                       |
+| 2        | `preference_info` | `"my preferences"`, `"what are my preferences"`, `"show my preferences"`, `"explanation type"`, `"learning style"`, `"teaching pace"`, `"example type"`, `"focus area"`, `"learning goal"`, `"experience level"`, `"weekly commitment"` | Formats fields from `Preference` model or returns `"No learning preferences found."`                                                                                                                           |
+| 3        | `settings_info`   | `"theme"`, `"language setting"`, `"current language"`, `"my settings"`                                                                                                                                                                  | Returns `user.settings?.appearance?.theme` (default `"light"`) and `language` (default `"en"`)                                                                                                                 |
+| 4        | `progress_info`   | `"progress"`, `"how am i doing"`, `"completed lessons"`, `"learning progress"`, `"course progress"`                                                                                                                                     | Sums `course.progress?.completedLessons?.length` across `purchasedCourses`                                                                                                                                     |
+| 5        | `current_lesson`  | `"current lesson"`, `"where was i"`, `"continue learning"`                                                                                                                                                                              | Finds first course with `progress?.currentLesson`, resolves `Lesson.findByPk(lessonId)` if title is missing, returns `reply`, `route` (`/learning/${courseId}` if both IDs exist, else `null`), and `lessonId` |
+| 6        | `navigation`      | `"go to settings"`, `"open profile"`, `"go to community"`, `"browse courses"`, `"watch history"`, `"go to dashboard"`, `"go to analytics"`, `"go to certificates"`, `"go to reports"`, etc.                                             | Returns `{ reply: "You can open <route>", route: intent.route }`                                                                                                                                               |
+| Fallback | `ai`              | None of the above matched                                                                                                                                                                                                               | Proceeds to `detectNavigation(message)` and then `askAssistantAI()`                                                                                                                                            |
 
 ---
 
@@ -188,6 +191,7 @@ There are two keyword-based navigation mechanisms plus AI-returned route validat
 2. **`detectNavigation(message)` (`backend/services/navigationService.js`)**: Runs in `chatController.js` only if `detectIntent` returns `{ type: "ai" }`. Uses broader substring checks (`"preferences"`, `"learning goal"`, `"settings"`, `"theme"`, `"language"`, `"profile"`, `"course"`, `"community"`) and returns values from `APP_ROUTES` (`backend/services/routeMap.js`). If matched, `chatController.js` returns `{ reply: "I can take you there.", route: detectedRoute }` without calling the AI service.
 
 `APP_ROUTES` (`backend/services/routeMap.js`):
+
 - `dashboard`: `"/dashboard"`
 - `courses`: `"/courses"`
 - `mylearning`: `"/my-learning"`
@@ -198,6 +202,7 @@ There are two keyword-based navigation mechanisms plus AI-returned route validat
 - `history`: `"/watch-history"`
 
 ### Confirmed Route Inconsistencies
+
 - `intentService.js` returns routes that do **not** match `APP_ROUTES`:
   - Profile & Preferences -> `"/settings"` (whereas `APP_ROUTES` has `"/profile"` and `"/preferences"`)
   - Community -> `"/discussions"` (whereas `APP_ROUTES.community` is `"/community"`)
@@ -276,6 +281,7 @@ Implemented in `ai_service/backend/`:
 ## 14. AI Response Handling
 
 In `backend/controllers/chatController.js`:
+
 - If `result.ok` is `false`, returns HTTP `200` with `{ reply: result.message, route: null, error: result.category }`.
 - If `result.ok` is `true`, validates `result.route` against `Object.values(APP_ROUTES)` (setting `route` to `null` if not in `APP_ROUTES`), trims `result.text`, and returns HTTP `200` with `{ reply, route }` (using fallback text `"I can take you to that page."` if `cleanedReply` is empty and `route` is set, or `"I couldn't generate a response. Please try asking in a different way."` otherwise).
 
@@ -283,14 +289,14 @@ In `backend/controllers/chatController.js`:
 
 ## 15. Error Handling and Failure Scenarios
 
-| Layer | Failure Scenario | HTTP Status | Response Body Shape |
-|---|---|---|---|
-| `authMiddleware.js` (`protect`) | Missing/invalid/expired/revoked JWT, user not found, blocked user, missing `JWT_SECRET` | `401`, `403`, or `503` | `{ success: false, error: { code, message, details: [] } }` |
-| `rateLimiter.js` (`aiChatLimiter`) | >20 requests/minute per user | `429` | `{ success: false, error: "<rate limit message>" }` |
-| `validate.js` (`chatSchema`) | Missing, non-string, empty, or >1000-char `message` | `400` | `{ success: false, error: { code: "VALIDATION_ERROR", message: "Validation failed", details }, requestId }` |
-| `chatController.js` + `errorMiddleware.js` | Invalid `history` (`normalizeHistory` error) or user not found in DB | `400` or `404` | `{ success: false, error: { code, message, details: [] }, requestId }` |
-| `assistantAIService.js` / `assistant_service.py` | Missing AI config, Gemini timeout/429/5xx, service auth failure, malformed JSON | `200` (from Node controller) | `{ reply: "<friendly fallback>", route: null, error: "<category>" }` |
-| `chatController.js` `catch` block | Unhandled exception (e.g., DB query failure) | `500` | `{ message: "Failed to process chat" }` |
+| Layer                                            | Failure Scenario                                                                        | HTTP Status                  | Response Body Shape                                                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `authMiddleware.js` (`protect`)                  | Missing/invalid/expired/revoked JWT, user not found, blocked user, missing `JWT_SECRET` | `401`, `403`, or `503`       | `{ success: false, error: { code, message, details: [] } }`                                                 |
+| `rateLimiter.js` (`aiChatLimiter`)               | >20 requests/minute per user                                                            | `429`                        | `{ success: false, error: "<rate limit message>" }`                                                         |
+| `validate.js` (`chatSchema`)                     | Missing, non-string, empty, or >1000-char `message`                                     | `400`                        | `{ success: false, error: { code: "VALIDATION_ERROR", message: "Validation failed", details }, requestId }` |
+| `chatController.js` + `errorMiddleware.js`       | Invalid `history` (`normalizeHistory` error) or user not found in DB                    | `400` or `404`               | `{ success: false, error: { code, message, details: [] }, requestId }`                                      |
+| `assistantAIService.js` / `assistant_service.py` | Missing AI config, Gemini timeout/429/5xx, service auth failure, malformed JSON         | `200` (from Node controller) | `{ reply: "<friendly fallback>", route: null, error: "<category>" }`                                        |
+| `chatController.js` `catch` block                | Unhandled exception (e.g., DB query failure)                                            | `500`                        | `{ message: "Failed to process chat" }`                                                                     |
 
 ---
 
@@ -314,14 +320,15 @@ In `backend/controllers/chatController.js`:
 
 Not every response contains all four fields. Exact fields returned per branch in `chatController.js` and middleware:
 
-| Field | Type | Purpose | Conditions |
-|---|---|---|---|
-| `reply` | `string` | Assistant response displayed to the user | Returned on all HTTP `200` responses from `chatController.js` (successful AI response, direct intent shortcuts, navigation responses, and AI service failure fallbacks). Not present on HTTP `4xx`/`5xx` middleware or controller `catch` errors. |
-| `route` | `string \| null` | Navigation destination | Present on: `intent.type === "navigation"` (`string`), `intent.type === "current_lesson"` (`"/learning/<courseId>"` or `null`), `detectNavigation` match (`string`), AI service failure (`null`), and successful AI response (`string` in `APP_ROUTES` or `null`). Omitted on `course_info`, `preference_info`, `settings_info`, `progress_info`, and `current_lesson` when no active course is found. |
-| `lessonId` | `string \| number \| null` | Lesson identifier for resuming a lesson | Returned **only** in the `intent.type === "current_lesson"` branch when an active course is found (`lessonId \|\| null`). Omitted in all other branches. |
-| `error` | `string \| null` | Error classification | Returned **only** by `chatController.js` when `askAssistantAI` returns `{ ok: false }` (`category` string such as `"config"`, `"rate_limited"`, `"unavailable"`, `"timeout"`, `"network"`, `"generic"`, `"malformed_response"`). Not included on successful AI responses or intent/navigation shortcuts. (Note: `authMiddleware`, `validate`, and `rateLimiter` return their own `4xx`/`5xx` `error` shapes.) |
+| Field      | Type                       | Purpose                                  | Conditions                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reply`    | `string`                   | Assistant response displayed to the user | Returned on all HTTP `200` responses from `chatController.js` (successful AI response, direct intent shortcuts, navigation responses, and AI service failure fallbacks). Not present on HTTP `4xx`/`5xx` middleware or controller `catch` errors.                                                                                                                                                             |
+| `route`    | `string \| null`           | Navigation destination                   | Present on: `intent.type === "navigation"` (`string`), `intent.type === "current_lesson"` (`"/learning/<courseId>"` or `null`), `detectNavigation` match (`string`), AI service failure (`null`), and successful AI response (`string` in `APP_ROUTES` or `null`). Omitted on `course_info`, `preference_info`, `settings_info`, `progress_info`, and `current_lesson` when no active course is found.        |
+| `lessonId` | `string \| number \| null` | Lesson identifier for resuming a lesson  | Returned **only** in the `intent.type === "current_lesson"` branch when an active course is found (`lessonId \|\| null`). Omitted in all other branches.                                                                                                                                                                                                                                                      |
+| `error`    | `string \| null`           | Error classification                     | Returned **only** by `chatController.js` when `askAssistantAI` returns `{ ok: false }` (`category` string such as `"config"`, `"rate_limited"`, `"unavailable"`, `"timeout"`, `"network"`, `"generic"`, `"malformed_response"`). Not included on successful AI responses or intent/navigation shortcuts. (Note: `authMiddleware`, `validate`, and `rateLimiter` return their own `4xx`/`5xx` `error` shapes.) |
 
 ### Response Branch Comparison
+
 - **Successful AI responses**: HTTP `200` `{ reply, route }` (`route` validated against `APP_ROUTES` or `null`).
 - **Direct intent responses**: HTTP `200` `{ reply }` for `course_info`, `preference_info`, `settings_info`, `progress_info`, and `current_lesson` (no active course); `{ reply, route }` for `navigation`; `{ reply, route, lessonId }` for `current_lesson` (active course found).
 - **Navigation responses (`detectNavigation`)**: HTTP `200` `{ reply: "I can take you there.", route }`.
@@ -423,6 +430,7 @@ sequenceDiagram
 The exact description and requirements of GitHub issue #688 could not be independently verified from GitHub in this environment (neither `gh` CLI nor public web indexing for issue #688 was available).
 
 However, verified local repository history shows two preparatory commits already merged on `main`:
+
 - `bbd0db2` (`Refactor/issue 688 assistant ai service (#831)`): Moved assistant LLM invocation from Node.js (`backend/services/geminiChatService.js`) into the Python FastAPI service (`ai_service/backend/api/v1/endpoints/assistant.py` and `assistant_service.py`) behind `POST /assistant/chat`.
 - `6897942` (`feat: add RAG configuration settings and feature flag to ai_service (#835)`): Added `RAG_ENABLED` (default `false`) and RAG configuration parameters to `ai_service/backend/config.py`.
 
