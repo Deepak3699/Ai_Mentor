@@ -1,6 +1,7 @@
 import { Queue, Worker } from "bullmq";
 import dotenv from "dotenv";
 import AIVideo from "../models/AIVideo.js";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 
 dotenv.config();
 
@@ -20,7 +21,7 @@ const processVideoJob = async (job) => {
 
   const response = await fetch(`${AI_SERVICE_URL}/generate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getAIServiceHeaders() },
     body: JSON.stringify({
       course: courseTitle,
       topic: lessonTitle,
@@ -30,8 +31,7 @@ const processVideoJob = async (job) => {
   });
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`AI service error ${response.status}: ${errText}`);
+    throw new Error(`AI service request failed (${response.status})`);
   }
 
   const data = await response.json();
@@ -50,11 +50,11 @@ const ensureVideoWorker = () => {
 
   videoWorker = new Worker("video", processVideoJob, { connection });
   videoWorker.on("failed", async (job, err) => {
-    console.error(`❌ Job ${job?.id ?? "unknown"} failed:`, err.message);
+    console.error(`❌ Job ${job?.id ?? "unknown"} failed: AI service request failed`);
     if (job?.data?.aiVideoId) {
       try {
         await AIVideo.update(
-          { status: "failed", error: err.message },
+          { status: "failed", error: "Video generation failed" },
           { where: { id: job.data.aiVideoId } },
         );
       } catch (dbErr) {
