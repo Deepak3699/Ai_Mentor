@@ -18,6 +18,7 @@ import {
   getCourseSyllabus,
   generateCourseSyllabus,
 } from "../controllers/courseController.js";
+import { generateLessonSummary } from "../controllers/summaryController.js";
 import {
   getAllUsers,
   updateUserStatus,
@@ -69,6 +70,7 @@ router.delete("/courses/:id", protectAdmin, superAdminOnly, deleteCourseHard);
 router.get("/courses/:id/enrollments", protectAdmin, getCourseEnrollments);
 router.get("/courses/:id/learning", protectAdmin, getCourseSyllabus);
 router.post("/courses/:id/generate-syllabus", protectAdmin, generateCourseSyllabus);
+router.post("/lessons/:id/generate-summary", protectAdmin, generateLessonSummary);
 router.get("/users", protectAdmin, getAllUsers);
 router.patch("/users/:id/status", protectAdmin, superAdminOnly, updateUserStatus);
 router.patch("/users/:id/block", protectAdmin, superAdminOnly, toggleUserBlock);
