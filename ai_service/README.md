@@ -164,6 +164,80 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 | `GET`  | `/transcript-stream/{filename}` | Serve a local transcript file                                    |
 
 Use the running service's FastAPI documentation for the current request and response schemas.
+### Explain Code API
+
+The `/explain-code` endpoint explains, debugs, or optimizes source code using AI providers.
+
+**Endpoint details**
+
+| Property | Value |
+|---|---|
+| HTTP method | POST |
+| API path | `/explain-code` |
+| Request schema | `ExplainCodeRequest` |
+| Content type | `application/json` |
+
+**Request fields**
+
+| Field | Type | Required | Validation | Description |
+|---|---|---|---|---|
+| `code` | String | Yes | 1–20,000 characters | Source code to analyze |
+| `language` | String | Yes | 1–50 characters | Programming language of the submitted code |
+| `mode` | String | Yes | `explain`, `debug`, or `optimize` | Operation to perform |
+
+**Supported modes**
+
+- `explain`: Explains the submitted code.
+- `debug`: Analyzes the code for errors.
+- `optimize`: Optimizes the submitted code.
+
+**Valid request example**
+
+```json
+{
+  "code": "print('Hello World')",
+  "language": "Python",
+  "mode": "explain"
+}
+```
+
+**Invalid request example**
+
+```json
+{
+  "code": "",
+  "language": "Python",
+  "mode": "translate"
+}
+```
+
+This request is invalid because the code field is empty and `translate` is not a supported mode.
+
+**Provider fallback and errors**
+
+The endpoint uses Gemini as its primary AI provider.
+
+1. The request is first sent to Gemini.
+2. If Gemini fails, the provider manager attempts to process the request using Groq.
+3. If both providers fail, the API returns HTTP `502 Bad Gateway` with the following response:
+
+```json
+{
+  "detail": "Both AI providers failed to analyze the code."
+}
+```
+
+Provider credentials and internal exception details are not included in this API error response.
+
+**Validation errors**
+
+Invalid request data is rejected by FastAPI/Pydantic validation. For example, missing required fields, empty code, values exceeding the length limits, or unsupported modes result in HTTP `422 Unprocessable Entity`.
+
+**Security**
+
+- Never include API keys or provider credentials in request examples or documentation.
+- Do not expose provider credentials or internal exception details in API responses.
+- Avoid logging raw provider exceptions or sensitive request data.
 
 ### Filtering voices
 
