@@ -9,6 +9,7 @@ import { getVideoQueue } from "../queues/videoQueue.js";
 import { videoGenerationLimiter } from "../middleware/aiRateLimiter.js";
 import { Op } from "sequelize";
 import dotenv from "dotenv";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 dotenv.config();
 
 const router = express.Router();
@@ -56,7 +57,7 @@ export const tryServeCompletedVideo = async (aiVideo, res) => {
       try {
         const check = await fetch(
           `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(filename)}`,
-          { method: "HEAD" },
+          { method: "HEAD", headers: getAIServiceHeaders() },
         );
 
         if (check.ok) {
@@ -382,7 +383,7 @@ router.get("/transcript/:filename", protect, async (req, res) => {
     }
 
     const pythonTranscriptUrl = `${process.env.AI_SERVICE_URL}/transcript/${filename}`;
-    const response = await fetch(pythonTranscriptUrl);
+    const response = await fetch(pythonTranscriptUrl, { headers: getAIServiceHeaders() });
 
     if (!response.ok) {
       return res.status(404).json({
@@ -476,7 +477,7 @@ router.get("/status/:jobId", protect, async (req, res) => {
     }
 
     // Poll Python service using the python jobId
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`);
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`, { headers: getAIServiceHeaders() });
 
     if (!response.ok) {
       return res.json({ status: "processing" });
@@ -595,7 +596,7 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
     // Python service expects <pythonJobId>.mp4
     const pythonFilename = `${video.jobId}.mp4`;
     const pythonVideoUrl = `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(pythonFilename)}`;
-    const requestHeaders = {};
+    const requestHeaders = { ...getAIServiceHeaders() };
     if (req.headers.range) {
       requestHeaders.Range = req.headers.range;
     }
@@ -644,6 +645,7 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...getAIServiceHeaders(),
       },
       body: JSON.stringify(req.body),
       signal: AbortSignal.timeout(60000),
@@ -651,7 +653,7 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("AI code explanation failed:", errorText);
+      console.error("AI code explanation service returned an error.");
 
       return res.status(502).json({
         message: "AI code explanation service failed",
@@ -661,7 +663,7 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
     const data = await response.json();
     return res.json(data);
   } catch (error) {
-    console.error("AI code explanation error:", error);
+    console.error("AI code explanation request failed.");
 
     return res.status(500).json({
       message: "Unable to explain or debug code right now",
@@ -673,12 +675,12 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 // ----------------------------------------------------
 router.get("/voices", protect, async (req, res) => {
   try {
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`);
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`, { headers: getAIServiceHeaders() });
     if (!response.ok) throw new Error("Failed to fetch voices");
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error("❌ Voices Proxy Error:", error.message);
+    console.error("Voices proxy request failed.");
     res.status(500).json({ error: "Failed to fetch voices" });
   }
 });

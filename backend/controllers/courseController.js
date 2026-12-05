@@ -2,6 +2,7 @@ import { Course, Module, Lesson, LessonContent } from "../models/modelAssociatio
 import { sequelize } from "../config/db.js";
 import { sendServerError, logServerError, dependencyFailure } from "../utils/apiError.js";
 import { courseDuration } from "../utils/courseDuration.js";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 import { AppError, ForbiddenError, NotFoundError, forwardError } from "../utils/error.js";
 
 /* =========================
@@ -644,7 +645,7 @@ const generateCourseSyllabusWithAI = async (req, res, next) => {
     // 1. Call Python AI Service
     const aiResponse = await fetch(`${process.env.AI_SERVICE_URL}/generate-syllabus`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAIServiceHeaders() },
       body: JSON.stringify({
         course_title: course.title,
         category: course.category,
