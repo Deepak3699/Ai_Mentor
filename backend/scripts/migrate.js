@@ -13,11 +13,29 @@ const migrationsDir = path.resolve(currentDir, "../migrations");
 const queryInterface = sequelize.getQueryInterface();
 const ownershipTable = "MigrationOwnership";
 
+const PGVECTOR_MIGRATION =
+  "20261206190000-enable-pgvector-extension.cjs";
+const MINIMUM_PGVECTOR_VERSION = "0.5.0";
+
 const migrationNames = [
   "20250531000000-create-payment.cjs",
   "20261008190000-add-userId-to-aivideo.cjs",
   "20261008191600-add-meta-to-aivideos.cjs",
+  PGVECTOR_MIGRATION,
 ];
+
+function compareVersions(actual, minimum) {
+  const a = actual.split(".").map(Number);
+  const b = minimum.split(".").map(Number);
+
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const difference = (a[i] || 0) - (b[i] || 0);
+
+    if (difference !== 0) return difference;
+  }
+
+  return 0;
+}
 
 async function ensureOwnershipTable() {
   const tables = await queryInterface.showAllTables();
@@ -60,7 +78,8 @@ async function recordOwnership(migrationName, objectType, objectName) {
     `SELECT id FROM "${ownershipTable}"
      WHERE "migrationName" = :migrationName
      AND "objectType" = :objectType
-     AND "objectName" = :objectName LIMIT 1`,
+     AND "objectName" = :objectName
+     LIMIT 1`,
     {
       replacements: { migrationName, objectType, objectName },
       type: QueryTypes.SELECT,
@@ -85,7 +104,8 @@ async function hasOwnership(migrationName, objectType, objectName) {
     `SELECT id FROM "${ownershipTable}"
      WHERE "migrationName" = :migrationName
      AND "objectType" = :objectType
-     AND "objectName" = :objectName LIMIT 1`,
+     AND "objectName" = :objectName
+     LIMIT 1`,
     {
       replacements: { migrationName, objectType, objectName },
       type: QueryTypes.SELECT,
@@ -152,7 +172,9 @@ async function baseline() {
   );
 
   if (!tableNames.includes("payments") || !tableNames.includes("aivideos")) {
-    throw new Error("Baseline failed: Payments and AIVideos tables must already exist.");
+    throw new Error(
+      "Baseline failed: Payments and AIVideos tables must already exist.",
+    );
   }
 
   const payments = await queryInterface.describeTable("Payments");
@@ -171,7 +193,13 @@ async function baseline() {
     "updatedAt",
   ];
 
-  const requiredAIVideos = ["id", "userId", "meta", "createdAt", "updatedAt"];
+  const requiredAIVideos = [
+    "id",
+    "userId",
+    "meta",
+    "createdAt",
+    "updatedAt",
+  ];
 
   for (const column of requiredPayments) {
     if (!payments[column]) {
@@ -185,24 +213,68 @@ async function baseline() {
     }
   }
 
+  const [vectorExtensions] = await sequelize.query(
+    `SELECT extversion
+     FROM pg_extension
+     WHERE extname = 'vector';`,
+  );
+
   const executed = await umzug.executed();
   const executedNames = new Set(executed.map((migration) => migration.name));
+  const skippedMigrations = [];
 
   for (const name of migrationNames) {
+    if (name === PGVECTOR_MIGRATION) {
+      if (vectorExtensions.length === 0) {
+        skippedMigrations.push(
+          `${name}: pgvector is not installed.`,
+        );
+        continue;
+      }
+
+      const installedVersion = vectorExtensions[0].extversion;
+
+      if (
+        compareVersions(installedVersion, MINIMUM_PGVECTOR_VERSION) < 0
+      ) {
+        skippedMigrations.push(
+          `${name}: installed version ${installedVersion} is below ${MINIMUM_PGVECTOR_VERSION}.`,
+        );
+        continue;
+      }
+
+      console.log(`[CHECKED] pgvector ${installedVersion} is installed.`);
+    }
+
     if (!executedNames.has(name)) {
       await umzug.storage.logMigration({ name });
+      executedNames.add(name);
       console.log(`[BASELINED] ${name}`);
     }
   }
 
-  console.log("\nBaseline completed successfully.");
+  if (skippedMigrations.length > 0) {
+    console.log("\nBaseline completed with skipped migrations:");
+
+    for (const skipped of skippedMigrations) {
+      console.log(`[SKIPPED] ${skipped}`);
+    }
+
+    console.log(
+      "\nSkipped migrations remain pending and must be handled separately.",
+    );
+  } else {
+    console.log("\nBaseline completed successfully.");
+  }
 }
 
 async function main() {
   const command = process.argv[2];
 
   if (!["up", "down", "status", "baseline"].includes(command)) {
-    throw new Error("Usage: node scripts/migrate.js <up|down|status|baseline>");
+    throw new Error(
+      "Usage: node scripts/migrate.js <up|down|status|baseline>",
+    );
   }
 
   await connectDB();
