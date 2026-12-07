@@ -17,6 +17,7 @@ import ReportsPage from "./pages/ReportsPage";
 import ProfilePage from "./pages/ProfilePage";
 import SettingsPage from "./pages/SettingsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import CourseDetailsPage from "./pages/CourseDetailsPage";
 
 const PAGE_COMPONENTS = {
   dashboard: DashboardPage,
@@ -54,7 +55,8 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isNotFound, setIsNotFound] = useState(false);
-
+  const courseMatch = location.pathname.match(/^\/courses\/([^/]+)$/);
+  
   useEffect(() => {
     const pathName = location.pathname.replace("/", "");
     if (pathName === "" || pathName === "dashboard") {
@@ -63,7 +65,11 @@ function App() {
     } else if (PAGE_COMPONENTS[pathName]) {
       setPage(pathName);
       setIsNotFound(false);
-    } else {
+    } else if (/^\/courses\/[^/]+$/.test(location.pathname)) {
+  setPage("courses");
+  setIsNotFound(false);
+}
+    else{
       setIsNotFound(true); // ✅ 404!
     }
   }, [location.pathname]);
@@ -107,9 +113,11 @@ function App() {
         >
           <Header title={title} onMenuClick={() => setMobileNav(true)} />
 
+      
           <section className="p-4 md:p-8">
             <div className="rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_8px_rgba(26,26,26,0.06)]">
-              {CurrentPage ? <CurrentPage /> : <DashboardPage />}
+            {courseMatch ? <CourseDetailsPage courseId={decodeURIComponent(courseMatch[1])} /> : CurrentPage ? <CurrentPage />
+             : <DashboardPage />}
             </div>
           </section>
         </main>
