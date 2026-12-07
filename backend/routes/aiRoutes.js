@@ -477,7 +477,9 @@ router.get("/status/:jobId", protect, async (req, res) => {
     }
 
     // Poll Python service using the python jobId
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`, { headers: getAIServiceHeaders() });
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`, {
+      headers: getAIServiceHeaders(),
+    });
 
     if (!response.ok) {
       return res.json({ status: "processing" });
@@ -675,7 +677,9 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 // ----------------------------------------------------
 router.get("/voices", protect, async (req, res) => {
   try {
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`, { headers: getAIServiceHeaders() });
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`, {
+      headers: getAIServiceHeaders(),
+    });
     if (!response.ok) throw new Error("Failed to fetch voices");
     const data = await response.json();
     res.json(data);
