@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-jwt-secret-for-rate-limits";
 process.env.AI_SERVICE_URL = "http://ai-service.test";
+process.env.AI_SERVICE_KEY = "test-ai-service-key";
 // Test default environment limits (500ms window, 2 requests max)
 process.env.AI_RATE_LIMIT_WINDOW_MS = "500";
 process.env.AI_RATE_LIMIT_MAX_REQUESTS = "2";
