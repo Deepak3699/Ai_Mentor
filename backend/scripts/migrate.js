@@ -17,6 +17,7 @@ const migrationNames = [
   "20250531000000-create-payment.cjs",
   "20261008190000-add-userId-to-aivideo.cjs",
   "20261008191600-add-meta-to-aivideos.cjs",
+  "20261204120000-add-voice-settings-to-aivideos.cjs",
 ];
 
 async function ensureOwnershipTable() {

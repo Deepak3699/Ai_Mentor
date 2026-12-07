@@ -16,16 +16,31 @@ let videoWorker;
 const processVideoJob = async (job) => {
   await AIVideo.update({ status: "processing" }, { where: { id: job.data.aiVideoId } });
 
-  const { courseTitle, lessonTitle, celebrity, userPreferences, aiVideoId } = job.data;
+  const {
+  courseTitle,
+  lessonTitle,
+  celebrity,
+  userPreferences,
+  aiVideoId,
+  voice_id,
+  language,
+  speech_rate,
+  speech_pitch,
+} = job.data;
 
   const response = await fetch(`${AI_SERVICE_URL}/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      course: courseTitle,
-      topic: lessonTitle,
-      celebrity,
-      preferences: userPreferences || null,
+  course: courseTitle,
+  topic: lessonTitle,
+  celebrity,
+  preferences: userPreferences || null,
+  voice_id: voice_id || "en-US-GuyNeural",
+  language: language || "English",
+  speech_rate: speech_rate || "+0%",
+  speech_pitch: speech_pitch || "+0Hz",
+
     }),
   });
 

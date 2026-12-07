@@ -22,9 +22,10 @@ export const generateVideoSchema = z.object({
   courseId: positiveIntId("Course ID"),
   lessonId: positiveIntId("Lesson ID"),
   celebrity: z.string().trim().min(1, "Celebrity name is required"),
-  voice_id: z.string().trim().optional(),
-  speech_rate: z.string().trim().optional(),
-  speech_pitch: z.string().trim().optional(),
+  voice_id: z.string().trim().min(1).max(100).optional(),
+  language: z.string().trim().min(1).max(50).optional(),
+  speech_rate: z.string().trim().regex(/^[+-]100%$|^[+-][1-9]%$|^[+-][1-9][0-9]%$|^[+-]0%$/).optional(),
+  speech_pitch: z.string().trim().regex(/^[+-]100Hz$|^[+-][1-9]Hz$|^[+-][1-9][0-9]Hz$|^[+-]0Hz$/).optional(),
 });
 
 export const generateFlashcardsSchema = z.object({
