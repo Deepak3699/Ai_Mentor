@@ -66,9 +66,7 @@ async function checkPgvector() {
     console.log("Installed version: Not installed yet.");
     console.log(`Available default version: ${available[0].default_version}`);
 
-    if (
-      compareVersions(available[0].default_version, MINIMUM_VERSION) < 0
-    ) {
+    if (compareVersions(available[0].default_version, MINIMUM_VERSION) < 0) {
       throw new Error(
         `pgvector ${MINIMUM_VERSION} or newer is required. Available version: ${available[0].default_version}.`,
       );
@@ -116,9 +114,7 @@ async function checkPgvector() {
       );
     }
 
-    console.log(
-      "Current database role has the privileges required to enable pgvector.",
-    );
+    console.log("Current database role has the privileges required to enable pgvector.");
     console.log("pgvector is available but not installed yet.");
     console.log("Run the database migration to enable it.");
     console.log("pgvector preflight passed.");

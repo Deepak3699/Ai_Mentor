@@ -13,8 +13,7 @@ const migrationsDir = path.resolve(currentDir, "../migrations");
 const queryInterface = sequelize.getQueryInterface();
 const ownershipTable = "MigrationOwnership";
 
-const PGVECTOR_MIGRATION =
-  "20261206190000-enable-pgvector-extension.cjs";
+const PGVECTOR_MIGRATION = "20261206190000-enable-pgvector-extension.cjs";
 const MINIMUM_PGVECTOR_VERSION = "0.5.0";
 
 const migrationNames = [
@@ -172,9 +171,7 @@ async function baseline() {
   );
 
   if (!tableNames.includes("payments") || !tableNames.includes("aivideos")) {
-    throw new Error(
-      "Baseline failed: Payments and AIVideos tables must already exist.",
-    );
+    throw new Error("Baseline failed: Payments and AIVideos tables must already exist.");
   }
 
   const payments = await queryInterface.describeTable("Payments");
@@ -193,13 +190,7 @@ async function baseline() {
     "updatedAt",
   ];
 
-  const requiredAIVideos = [
-    "id",
-    "userId",
-    "meta",
-    "createdAt",
-    "updatedAt",
-  ];
+  const requiredAIVideos = ["id", "userId", "meta", "createdAt", "updatedAt"];
 
   for (const column of requiredPayments) {
     if (!payments[column]) {
@@ -226,17 +217,13 @@ async function baseline() {
   for (const name of migrationNames) {
     if (name === PGVECTOR_MIGRATION) {
       if (vectorExtensions.length === 0) {
-        skippedMigrations.push(
-          `${name}: pgvector is not installed.`,
-        );
+        skippedMigrations.push(`${name}: pgvector is not installed.`);
         continue;
       }
 
       const installedVersion = vectorExtensions[0].extversion;
 
-      if (
-        compareVersions(installedVersion, MINIMUM_PGVECTOR_VERSION) < 0
-      ) {
+      if (compareVersions(installedVersion, MINIMUM_PGVECTOR_VERSION) < 0) {
         skippedMigrations.push(
           `${name}: installed version ${installedVersion} is below ${MINIMUM_PGVECTOR_VERSION}.`,
         );
@@ -260,9 +247,7 @@ async function baseline() {
       console.log(`[SKIPPED] ${skipped}`);
     }
 
-    console.log(
-      "\nSkipped migrations remain pending and must be handled separately.",
-    );
+    console.log("\nSkipped migrations remain pending and must be handled separately.");
   } else {
     console.log("\nBaseline completed successfully.");
   }
@@ -272,9 +257,7 @@ async function main() {
   const command = process.argv[2];
 
   if (!["up", "down", "status", "baseline"].includes(command)) {
-    throw new Error(
-      "Usage: node scripts/migrate.js <up|down|status|baseline>",
-    );
+    throw new Error("Usage: node scripts/migrate.js <up|down|status|baseline>");
   }
 
   await connectDB();

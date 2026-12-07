@@ -24,21 +24,11 @@ function createHarness({
 
     async query(sql) {
       if (sql.includes("pg_available_extensions")) {
-        return [
-          available
-            ? [{ name: "vector", default_version: defaultVersion }]
-            : [],
-          {},
-        ];
+        return [available ? [{ name: "vector", default_version: defaultVersion }] : [], {}];
       }
 
       if (sql.includes("pg_extension")) {
-        return [
-          currentInstalledVersion
-            ? [{ extversion: currentInstalledVersion }]
-            : [],
-          {},
-        ];
+        return [currentInstalledVersion ? [{ extversion: currentInstalledVersion }] : [], {}];
       }
 
       if (sql.includes("CREATE EXTENSION")) {
@@ -88,10 +78,7 @@ test("does not install pgvector again when migration is repeated", async () => {
 test("fails when pgvector is not available", async () => {
   const harness = createHarness({ available: false });
 
-  await assert.rejects(
-    migration.up(harness.queryInterface),
-    /pgvector is not available/,
-  );
+  await assert.rejects(migration.up(harness.queryInterface), /pgvector is not available/);
 
   assert.equal(harness.createCalls, 0);
 });
@@ -101,10 +88,7 @@ test("rejects an installed version below 0.5.0", async () => {
     installedVersion: "0.4.9",
   });
 
-  await assert.rejects(
-    migration.up(harness.queryInterface),
-    /0.5.0 or newer is required/,
-  );
+  await assert.rejects(migration.up(harness.queryInterface), /0.5.0 or newer is required/);
 
   assert.equal(harness.createCalls, 0);
 });
@@ -114,32 +98,23 @@ test("rejects an available version below 0.5.0", async () => {
     defaultVersion: "0.4.9",
   });
 
-  await assert.rejects(
-    migration.up(harness.queryInterface),
-    /0.5.0 or newer is required/,
-  );
+  await assert.rejects(migration.up(harness.queryInterface), /0.5.0 or newer is required/);
 
   assert.equal(harness.createCalls, 0);
 });
 
 test("shows an actionable error when permissions are insufficient", async () => {
-  const permissionError = Object.assign(
-    new Error("permission denied"),
-    { code: "42501" },
-  );
+  const permissionError = Object.assign(new Error("permission denied"), { code: "42501" });
 
   const harness = createHarness({
     createError: permissionError,
   });
 
-  await assert.rejects(
-    migration.up(harness.queryInterface),
-    (error) => {
-      assert.match(error.message, /Insufficient privileges/);
-      assert.equal(error.cause, permissionError);
-      return true;
-    },
-  );
+  await assert.rejects(migration.up(harness.queryInterface), (error) => {
+    assert.match(error.message, /Insufficient privileges/);
+    assert.equal(error.cause, permissionError);
+    return true;
+  });
 });
 
 test("does not drop pgvector during rollback", async () => {
@@ -180,10 +155,7 @@ test("fails when pgvector installation does not produce a supported version", as
     return originalQuery(sql);
   };
 
-  await assert.rejects(
-    migration.up(harness.queryInterface),
-    /0.5.0 or newer is required/,
-  );
+  await assert.rejects(migration.up(harness.queryInterface), /0.5.0 or newer is required/);
 
   assert.equal(harness.createCalls, 1);
 });

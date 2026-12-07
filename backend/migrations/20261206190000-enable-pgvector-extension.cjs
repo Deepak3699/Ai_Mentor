@@ -52,25 +52,16 @@ module.exports = {
         return;
       }
 
-      if (
-        compareVersions(
-          available[0].default_version,
-          MINIMUM_PGVECTOR_VERSION,
-        ) < 0
-      ) {
+      if (compareVersions(available[0].default_version, MINIMUM_PGVECTOR_VERSION) < 0) {
         throw new Error(
           `pgvector ${MINIMUM_PGVECTOR_VERSION} or newer is required. Available version: ${available[0].default_version}.`,
         );
       }
 
       try {
-        await sequelize.query(
-          "CREATE EXTENSION IF NOT EXISTS vector;",
-          { transaction },
-        );
+        await sequelize.query("CREATE EXTENSION IF NOT EXISTS vector;", { transaction });
       } catch (error) {
-        const errorCode =
-          error.original?.code || error.parent?.code || error.code;
+        const errorCode = error.original?.code || error.parent?.code || error.code;
 
         if (errorCode === "42501") {
           throw new Error(
@@ -91,10 +82,7 @@ module.exports = {
 
       if (
         verified.length === 0 ||
-        compareVersions(
-          verified[0].extversion,
-          MINIMUM_PGVECTOR_VERSION,
-        ) < 0
+        compareVersions(verified[0].extversion, MINIMUM_PGVECTOR_VERSION) < 0
       ) {
         throw new Error(
           `pgvector ${MINIMUM_PGVECTOR_VERSION} or newer is required. Installed version: ${verified[0]?.extversion ?? "not installed"}.`,
