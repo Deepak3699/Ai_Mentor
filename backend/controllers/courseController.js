@@ -703,6 +703,113 @@ const generateCourseSyllabusWithAI = async (req, res, next) => {
 };
 
 /* =========================
+   GET RECOMMENDED COURSES (DB)
+========================= */
+const getRecommendedCourses = async (req, res) => {
+  try {
+    const parsedLimit = parseInt(req.query?.limit, 10);
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 10) : 4;
+
+    const publishedCourses = await Course.findAll({
+      where: { status: "published" },
+      order: [["createdAt", "ASC"]],
+    });
+
+    const purchasedIds = new Set(
+      (req.user?.purchasedCourses || [])
+        .map((entry) => entry?.courseId ?? entry?.id ?? entry?.course?.id)
+        .filter((id) => id !== undefined && id !== null)
+        .map((id) => String(id)),
+    );
+
+    const enrolledCourses = publishedCourses.filter((c) => purchasedIds.has(String(c.id)));
+    const candidateCourses = publishedCourses.filter((c) => !purchasedIds.has(String(c.id)));
+
+    const preferredCategories = new Map();
+    const preferredLevels = new Set();
+
+    for (const enrolled of enrolledCourses) {
+      if (enrolled.category) {
+        const key = enrolled.category.trim().toLowerCase();
+        preferredCategories.set(key, (preferredCategories.get(key) || 0) + 1);
+      }
+      if (enrolled.level) {
+        preferredLevels.add(enrolled.level.trim().toLowerCase());
+      }
+    }
+
+    const scored = candidateCourses.map((course) => {
+      const catKey = (course.category || "").trim().toLowerCase();
+      const levelKey = (course.level || "").trim().toLowerCase();
+      const rating = Number(course.rating) || 0;
+      const studentsCount = Number(course.studentsCount) || 0;
+
+      let score = 0;
+      let reason = "";
+
+      const categoryMatches = preferredCategories.get(catKey) || 0;
+      if (categoryMatches > 0) {
+        score += 4 * categoryMatches;
+        reason = `Matches your interest in ${course.category}`;
+      }
+
+      if (levelKey && preferredLevels.has(levelKey)) {
+        score += 2;
+        if (!reason) {
+          reason = `Fits your ${course.level} learning level`;
+        }
+      }
+
+      if (rating >= 4.5) {
+        score += 1;
+        if (!reason) {
+          reason = `Highly rated (${rating.toFixed(1)}★)`;
+        }
+      }
+
+      if (!reason) {
+        if (levelKey === "beginner") {
+          reason = `Beginner-friendly ${course.category} course`;
+        } else if (studentsCount > 0) {
+          reason = `Popular in ${course.category}`;
+        } else {
+          reason = `Explore ${course.category}`;
+        }
+      }
+
+      return {
+        course,
+        score,
+        rating,
+        studentsCount,
+        reason,
+      };
+    });
+
+    scored.sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.rating - a.rating ||
+        b.studentsCount - a.studentsCount ||
+        Number(a.course.id) - Number(b.course.id),
+    );
+
+    const recommendations = scored.slice(0, limit).map(({ course, reason }) => ({
+      ...formatCourse(course),
+      reason,
+    }));
+
+    return res.json({ recommendations, total: recommendations.length });
+  } catch (error) {
+    console.error("RECOMMENDED COURSES ERROR:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load recommended courses. Please try again.",
+    });
+  }
+};
+
+/* =========================
    EXPORTS
 ========================= */
 export {
@@ -719,4 +826,5 @@ export {
   addLessons,
   addModules,
   generateCourseSyllabusWithAI,
+  getRecommendedCourses,
 };
