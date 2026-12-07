@@ -140,8 +140,8 @@ const postGenerate = (userId, body = {}) => {
     courseId: 1,
     lessonId: "1",
     celebrity: "salman",
-    speech_rate: "1.0",
-    speech_pitch: "0Hz",
+    speech_rate: "+0%",
+    speech_pitch: "+0Hz",
   };
 
   const headers = { "Content-Type": "application/json" };
@@ -357,12 +357,48 @@ test("real database-backed concurrency test: creates only one DB record and one 
         type: DataTypes.JSON,
         allowNull: true,
       },
+      celebrity: {
+  type: DataTypes.STRING,
+  allowNull: false,
+},
+voiceId: {
+  type: DataTypes.STRING,
+  allowNull: false,
+  defaultValue: "en-US-GuyNeural",
+},
+speechRate: {
+  type: DataTypes.STRING,
+  allowNull: false,
+  defaultValue: "+0%",
+},
+speechPitch: {
+  type: DataTypes.STRING,
+  allowNull: false,
+  defaultValue: "+0Hz",
+},
+language: {
+  type: DataTypes.STRING,
+  allowNull: false,
+  defaultValue: "English",
+},
+videoUrl: {
+  type: DataTypes.STRING,
+  allowNull: true,
+},
     },
     {
       indexes: [
         {
           unique: true,
-          fields: ["courseId", "lessonId", "celebrity"],
+         fields: [
+  "courseId",
+  "lessonId",
+  "celebrity",
+  "voiceId",
+  "speechRate",
+  "speechPitch",
+  "language",
+],
         },
       ],
     },

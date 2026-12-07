@@ -112,7 +112,15 @@ export const tryServeExistingVideo = async (aiVideo, res, req = null) => {
 
 export const serveCachedVideo = async (req, res, next) => {
   try {
-    const { courseId, lessonId, celebrity } = req.body;
+    const {
+  courseId,
+  lessonId,
+  celebrity,
+  voice_id = "en-US-GuyNeural",
+  language = "English",
+  speech_rate = "+0%",
+  speech_pitch = "+0Hz",
+} = req.body;
 
     // 🔐 Check purchase
     if (!hasCourseAccess(req.user, courseId)) {
@@ -123,11 +131,14 @@ export const serveCachedVideo = async (req, res, next) => {
     }
 
     const key = {
-      courseId: Number(courseId),
-      lessonId: Number(lessonId),
-      celebrity: String(celebrity).toLowerCase(),
-    };
-
+  courseId: Number(courseId),
+  lessonId: Number(lessonId),
+  celebrity: String(celebrity).toLowerCase(),
+  voiceId: voice_id,
+  language,
+  speechRate: speech_rate,
+  speechPitch: speech_pitch,
+};
     const aiVideo = await AIVideo.findOne({ where: key });
     if (!aiVideo) {
       return next();
@@ -169,7 +180,15 @@ router.post(
     let aiVideo;
 
     try {
-      const { courseId, lessonId, celebrity, voice_id, speech_rate, speech_pitch } = req.body;
+     const {
+  courseId,
+  lessonId,
+  celebrity,
+  voice_id,
+  language,
+  speech_rate,
+  speech_pitch,
+} = req.body;
 
       if (!hasCourseAccess(req.user, courseId)) {
         return res.status(403).json({
@@ -179,10 +198,14 @@ router.post(
       }
 
       const key = {
-        courseId: Number(courseId),
-        lessonId: Number(lessonId),
-        celebrity: String(celebrity).toLowerCase(),
-      };
+  courseId: Number(courseId),
+  lessonId: Number(lessonId),
+  celebrity: String(celebrity).toLowerCase(),
+  voiceId: voice_id || "en-US-GuyNeural",
+  language: language || "English",
+  speechRate: speech_rate || "+0%",
+  speechPitch: speech_pitch || "+0Hz",
+};
 
       const sendProcessing = (record, message = "Video generation is already in progress") => {
         const isOwner = req.user && record.userId && String(record.userId) === String(req.user.id);
@@ -208,6 +231,10 @@ router.post(
         status: "pending",
         error: null,
         meta: null,
+        voiceId: voice_id || "en-US-GuyNeural",
+language: language || "English",
+speechRate: speech_rate || "+0%",
+speechPitch: speech_pitch || "+0Hz",
       };
 
       // Atomically claim only failed or completed records.
@@ -317,6 +344,7 @@ router.post(
             lessonTitle,
             userPreferences,
             voice_id,
+            language,
             speech_rate,
             speech_pitch,
           },
@@ -673,8 +701,23 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 // ----------------------------------------------------
 router.get("/voices", protect, async (req, res) => {
   try {
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`);
+    const params = new URLSearchParams();
+
+    if (req.query.language) {
+      params.set("language", req.query.language);
+    }
+
+    if (req.query.gender) {
+      params.set("gender", req.query.gender);
+    }
+
+    const query = params.toString();
+    const response = await fetch(
+      `${process.env.AI_SERVICE_URL}/voices${query ? `?${query}` : ""}`,
+    );
+
     if (!response.ok) throw new Error("Failed to fetch voices");
+
     const data = await response.json();
     res.json(data);
   } catch (error) {

@@ -1,3 +1,4 @@
+
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../config/db.js";
 
@@ -62,6 +63,26 @@ AIVideo.init(
       type: DataTypes.JSON,
       allowNull: true,
     },
+    voiceId: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "en-US-GuyNeural",
+    },
+    speechRate: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "+0%",
+    },
+    speechPitch: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "+0Hz",
+    },
+    language: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      defaultValue: "English",
+    },
   },
   {
     sequelize,
@@ -70,7 +91,15 @@ AIVideo.init(
     indexes: [
       {
         unique: true,
-        fields: ["courseId", "lessonId", "celebrity"],
+        fields: [
+          "courseId",
+          "lessonId",
+          "celebrity",
+          "voiceId",
+          "speechRate",
+          "speechPitch",
+          "language",
+        ],
       },
     ],
   },
