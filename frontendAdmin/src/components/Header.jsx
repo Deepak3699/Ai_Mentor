@@ -382,7 +382,7 @@ const Header = ({
                       className="flex items-center w-full px-4 py-3.5 text-xs font-bold text-main hover:bg-teal-500 hover:text-white rounded-[1.2rem] transition-all group"
                     >
                       <User className="mr-3 w-4 h-4 group-hover:scale-110 transition-transform" />{" "}
-                     Profile
+                      Profile
                     </button>
                     <button
                       onClick={() => {
