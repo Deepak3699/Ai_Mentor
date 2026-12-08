@@ -187,6 +187,8 @@ All routes are prefixed with `/api/admin`.
 | `deleted`   | Soft-deleted; hidden from catalog; only superadmin can set this |
 
 > **Note:** `PUT /courses/:id` (full course update) is **not currently implemented**. Use `PATCH /courses/:id/status` to change a course's status.
+>
+> **Transactional hard delete (`deleteCourseHard`):** `DELETE /courses/:id` runs course deletion, enrolled users' `purchasedCourses` cleanup, and `AdminNotification` creation inside a single Sequelize transaction (`Course.sequelize.transaction`), so any failure rolls back all database changes. Any future external cleanup (e.g., remote media) must run after the transaction commits; if external cleanup fails, it is logged while DB changes stay committed (leaving possible orphaned remote files).
 
 ---
 

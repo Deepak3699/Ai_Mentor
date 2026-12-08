@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState, useRef } from "react";
-import { MoreVertical, Trash2, ShieldAlert, UserX, UserCheck } from "lucide-react";
+import {
+  MoreVertical,
+  Trash2,
+  ShieldAlert,
+  UserX,
+  UserCheck,
+  Search,
+  Download,
+  Users,
+  Mail,
+  X,
+} from "lucide-react";
 import { callApi } from "../utils/api";
 import { useToast } from "../context/ToastContext";
 import AddAdminModal from "../components/AddAdminModal";
@@ -66,7 +77,7 @@ function ActionMenu({ account, onAction, isSuperAdmin }) {
     );
   }
 
-  const status = account.status || "active";
+  const status = account.status ?? null;
 
   return (
     <>
@@ -121,7 +132,7 @@ function ActionMenu({ account, onAction, isSuperAdmin }) {
               <UserX className="w-4 h-4" />
               Dismiss
             </button>
-          ) : (
+          ) : status === "on-hold" ? (
             <button
               type="button"
               onClick={() => {
@@ -133,10 +144,10 @@ function ActionMenu({ account, onAction, isSuperAdmin }) {
               <UserCheck className="w-4 h-4" />
               Activate
             </button>
-          )}
+          ) : null}
 
           {/* Block / Unblock user */}
-          {account.type === "user" && (
+          {account.type === "user" && typeof account.isBlocked === "boolean" && (
             <button
               type="button"
               onClick={() => {
@@ -178,8 +189,35 @@ function ActionMenu({ account, onAction, isSuperAdmin }) {
 }
 
 function UsersPage() {
+  const [selectedAccounts, setSelectedAccounts] = useState([]);
+  const [density, setDensity] = useState("comfortable");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const handleResetFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setStatusFilter("all");
+    setRoleFilter("all");
+    setActiveFilter(null);
+    setPage(1);
+    setSelectedAccounts([]);
+  };
   const { showToast } = useToast();
 
+  const handleSelectAccount = (accountId) => {
+    setSelectedAccounts((prev) =>
+      prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId],
+    );
+  };
+
+  const handleSelectAll = (accountsToSelect) => {
+    const allSelected = accountsToSelect.every((account) => selectedAccounts.includes(account.id));
+
+    setSelectedAccounts((prev) =>
+      allSelected
+        ? prev.filter((id) => !accountsToSelect.some((account) => account.id === id))
+        : [...new Set([...prev, ...accountsToSelect.map((account) => account.id)])],
+    );
+  };
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -201,6 +239,10 @@ function UsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  useEffect(() => {
+    setSelectedAccounts([]);
+  }, [activeFilter, statusFilter, roleFilter, search, debouncedSearch]);
+
   const currentAdmin = JSON.parse(localStorage.getItem("user") || "{}");
   const isSuperAdmin = currentAdmin?.role === "superadmin";
 
@@ -209,9 +251,7 @@ function UsersPage() {
       setLoading(true);
 
       const [usersResult, adminsResult] = await Promise.allSettled([
-        callApi(
-          `/admin/users?page=${page}&limit=10&search=${debouncedSearch}&status=${statusFilter}`,
-        ),
+        callApi(`/admin/users?limit=1000&search=${debouncedSearch}&status=${statusFilter}`),
         callApi("/admin/admins"),
       ]);
 
@@ -221,11 +261,6 @@ function UsersPage() {
             ? usersResult.value.data
             : []
           : [];
-
-      if (usersResult.status === "fulfilled") {
-        setTotalPages(usersResult.value?.totalPages || 1);
-      }
-
       const adminsList =
         adminsResult.status === "fulfilled"
           ? Array.isArray(adminsResult.value?.data)
@@ -246,8 +281,8 @@ function UsersPage() {
         email: user.email,
         role: user.role || "user",
         type: "user",
-        status: user.status || "active",
-        isBlocked: user.isBlocked || false,
+        status: user.status ?? null,
+        isBlocked: user.isBlocked ?? null,
         createdAt: user.createdAt,
       }));
 
@@ -258,7 +293,7 @@ function UsersPage() {
         email: admin.email,
         role: admin.role || "admin",
         type: "admin",
-        status: admin.status || "active",
+        status: admin.status ?? null,
         createdAt: admin.createdAt,
       }));
 
@@ -273,7 +308,7 @@ function UsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, debouncedSearch, statusFilter]);
+  }, [debouncedSearch, statusFilter]);
 
   // Debounce search
   useEffect(() => {
@@ -452,24 +487,45 @@ function UsersPage() {
       setIsSubmitting(false);
     }
   };
+  const filteredAccountsForCounts = accounts.filter((item) => {
+    if (statusFilter !== "all" && item.status !== statusFilter) return false;
+    if (roleFilter !== "all" && item.role !== roleFilter) return false;
+
+    if (search) {
+      const q = search.toLowerCase();
+      const nameMatch = item.name?.toLowerCase().includes(q);
+      const emailMatch = item.email?.toLowerCase().includes(q);
+
+      if (!nameMatch && !emailMatch) return false;
+    }
+
+    return true;
+  });
+
+  const userCount = filteredAccountsForCounts.filter((item) => item.type === "user").length;
+
+  const adminCount = filteredAccountsForCounts.filter((item) => item.type === "admin").length;
 
   const visibleAccounts = accounts.filter((item) => {
-    // Type filter
+    // Admins / Users filter
     if (activeFilter && item.type !== activeFilter) {
       return false;
     }
 
     // Status filter
-    if (statusFilter === "on-hold" && item.type === "admin") {
+    if (statusFilter !== "all" && item.status !== statusFilter) {
       return false;
     }
 
-    // Search filter for admins on frontend
-    if (search && item.type === "admin") {
+    // Role filter
+    if (roleFilter !== "all" && item.role !== roleFilter) {
+      return false;
+    }
+
+    // Search filter
+    if (search) {
       const q = search.toLowerCase();
-
       const nameMatch = item.name?.toLowerCase().includes(q);
-
       const emailMatch = item.email?.toLowerCase().includes(q);
 
       if (!nameMatch && !emailMatch) {
@@ -479,9 +535,66 @@ function UsersPage() {
 
     return true;
   });
+  const handleExportCSV = () => {
+    if (visibleAccounts.length === 0) {
+      showToast("No users available to export", "error");
+      return;
+    }
 
+    const headers = ["Name", "Email", "Type", "Role", "Status", "Created Date"];
+
+    const rows = visibleAccounts.map((account) => [
+      account.name || "",
+      account.email || "",
+      account.type || "",
+      account.role || "",
+      account.status || "",
+      account.createdAt ? new Date(account.createdAt).toLocaleDateString() : "",
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "users-export.csv";
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast("CSV exported successfully", "success");
+  };
+
+  useEffect(() => {
+    const pages = Math.max(1, Math.ceil(visibleAccounts.length / 10));
+    setTotalPages(pages);
+
+    if (page > pages) {
+      setPage(pages);
+    }
+  }, [visibleAccounts.length, page]);
+
+  const paginatedAccounts = visibleAccounts.slice((page - 1) * 10, page * 10);
   if (error && accounts.length === 0) {
-    return <div className="p-10 text-center text-red-500">Error: {error}</div>;
+    return (
+      <div className="p-10 flex flex-col items-center gap-4 text-center">
+        <p className="text-red-500 font-bold">Error: {error}</p>
+        <button
+          type="button"
+          onClick={fetchAccounts}
+          className="px-5 py-2 rounded-xl bg-teal-500 text-white font-bold hover:opacity-90"
+        >
+          Retry
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -493,44 +606,100 @@ function UsersPage() {
         <div className="flex items-center gap-2 p-1 bg-canvas rounded-2xl border border-border">
           <button
             type="button"
-            onClick={() => setActiveFilter((prev) => (prev === "admin" ? null : "admin"))}
+            onClick={() => {
+              setActiveFilter("admin");
+              setPage(1);
+            }}
             className={`h-10 px-6 rounded-xl transition-all font-bold uppercase tracking-widest text-[10px] ${
               activeFilter === "admin"
                 ? "bg-teal-500 text-white shadow-lg shadow-teal-500/20"
                 : "text-muted hover:bg-canvas-alt"
             }`}
           >
-            Admins
+            Admins ({adminCount})
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveFilter((prev) => (prev === "user" ? null : "user"))}
+            onClick={() => {
+              setActiveFilter("user");
+              setPage(1);
+            }}
             className={`h-10 px-6 rounded-xl transition-all font-bold uppercase tracking-widest text-[10px] ${
               activeFilter === "user"
                 ? "bg-teal-500 text-white shadow-lg shadow-teal-500/20"
                 : "text-muted hover:bg-canvas-alt"
             }`}
           >
-            Users
+            Users ({userCount})
           </button>
         </div>
+        {activeFilter !== "user" && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAddAdminOpen(true)}
+              disabled={!isSuperAdmin}
+              className="h-12 px-6 rounded-2xl text-white bg-teal-500 font-black uppercase tracking-widest text-[11px] hover:opacity-90 transition-all shadow-xl shadow-teal-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <PlusIcon />
+              Add Admin
+            </button>
+          </div>
+        )}
+      </div>
 
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setIsAddAdminOpen(true)}
-            disabled={!isSuperAdmin}
-            className="h-12 px-6 rounded-2xl text-white bg-teal-500 font-black uppercase tracking-widest text-[11px] hover:opacity-90 transition-all shadow-xl shadow-teal-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <PlusIcon />
-            Add Admin
-          </button>
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6">
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-bold text-muted uppercase">Total Accounts</p>
+          <h3 className="text-3xl font-black text-main mt-2">{accounts.length}</h3>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-bold text-muted uppercase">Active</p>
+          <h3 className="text-3xl font-black text-main mt-2">—</h3>
+          <p className="text-xs text-muted mt-1">Data unavailable</p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-bold text-muted uppercase">Suspended</p>
+          <h3 className="text-3xl font-black text-main mt-2">—</h3>
+          <p className="text-xs text-muted mt-1">Data unavailable</p>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-xs font-bold text-muted uppercase">Pending Invites</p>
+          <h3 className="text-3xl font-black text-main mt-2">—</h3>
+          <p className="text-xs text-muted mt-1">Data unavailable</p>
         </div>
       </div>
 
       {/* Search / Filters */}
-      <div className="px-8 py-4 border-b border-border flex items-center gap-3 justify-between">
+      <div className="px-4 sm:px-8 py-4 border-b border-border flex flex-wrap items-center gap-3 justify-between">
+        <div className="flex items-center gap-1 rounded-xl border border-border bg-canvas p-1">
+          <button
+            type="button"
+            onClick={() => setDensity("comfortable")}
+            className={`px-3 py-2 rounded-lg text-xs font-bold ${
+              density === "comfortable"
+                ? "bg-teal-500 text-white"
+                : "text-muted hover:bg-canvas-alt"
+            }`}
+          >
+            Comfortable
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDensity("compact")}
+            className={`px-3 py-2 rounded-lg text-xs font-bold ${
+              density === "compact" ? "bg-teal-500 text-white" : "text-muted hover:bg-canvas-alt"
+            }`}
+          >
+            Compact
+          </button>
+        </div>
         <input
           type="text"
           placeholder="Search by name or email..."
@@ -543,18 +712,40 @@ function UsersPage() {
         />
 
         <select
-          value={statusFilter}
+          value="all"
+          disabled
+          className="h-10 px-4 rounded-xl border border-border bg-canvas text-sm font-bold text-muted opacity-60 cursor-not-allowed"
+        >
+          <option value="all">Status unavailable</option>
+        </select>
+        <select
+          value={roleFilter}
           onChange={(e) => {
-            setStatusFilter(e.target.value);
+            setRoleFilter(e.target.value);
             setPage(1);
           }}
           className="h-10 px-4 rounded-xl border border-border bg-canvas text-sm font-bold text-muted focus:border-teal-500 outline-none transition-all"
         >
-          <option value="all">All Status</option>
-          <option value="active">Active</option>
-          <option value="on-hold">Dismissed</option>
+          <option value="all">All Roles</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+          <option value="superadmin">Super Admin</option>
         </select>
-
+        <button
+          type="button"
+          onClick={handleExportCSV}
+          className="h-10 px-4 rounded-xl bg-teal-500 text-white text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
+        >
+          <Download size={16} />
+          Export CSV
+        </button>
+        <button
+          type="button"
+          onClick={handleResetFilters}
+          className="h-10 px-4 rounded-xl border border-border bg-canvas text-sm font-bold text-muted hover:text-main transition-all"
+        >
+          Reset Filters
+        </button>
         {search && (
           <button
             type="button"
@@ -600,11 +791,23 @@ function UsersPage() {
         <table className="w-full min-w-[1000px]">
           <thead className="text-left text-[10px] font-black uppercase tracking-widest text-muted border-b border-border bg-canvas-alt/10">
             <tr>
+              <th className="p-6">
+                <input
+                  type="checkbox"
+                  checked={
+                    paginatedAccounts.length > 0 &&
+                    paginatedAccounts.every((account) => selectedAccounts.includes(account.id))
+                  }
+                  onChange={() => handleSelectAll(paginatedAccounts)}
+                  className="h-4 w-4 accent-teal-500 cursor-pointer"
+                />
+              </th>
               <th className="p-6">Name</th>
               <th>Email</th>
               <th>Type</th>
               <th>Role</th>
               <th>Created</th>
+              <th>Last Active</th>
               <th>Status</th>
               <th className="pr-8 text-right">Actions</th>
             </tr>
@@ -612,24 +815,35 @@ function UsersPage() {
 
           <tbody className="text-sm">
             {visibleAccounts.length > 0 ? (
-              visibleAccounts.map((account) => (
+              paginatedAccounts.map((account) => (
                 <tr
                   key={account.id}
-                  className="border-b border-border hover:bg-canvas-alt/50 transition-all group"
+                  className={`border-b border-border hover:bg-canvas-alt/50 transition-all group ${
+                    density === "compact" ? "text-xs [&>td]:py-2" : "text-sm [&>td]:py-6"
+                  }`}
                 >
                   <td className="p-6">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-black uppercase text-[10px] ${
-                          account.type === "admin"
-                            ? "bg-teal-500/10 text-teal-500"
-                            : "bg-blue-500/10 text-blue-500"
-                        }`}
-                      >
-                        {account.name?.charAt(0)}
-                      </div>
+                    <div className="flex items-center gap-4">
+                      <input
+                        type="checkbox"
+                        checked={selectedAccounts.includes(account.id)}
+                        onChange={() => handleSelectAccount(account.id)}
+                        className="h-4 w-4 accent-teal-500 cursor-pointer"
+                      />
 
-                      <div className="font-bold text-main tracking-tight">{account.name}</div>
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center font-black uppercase text-[10px] ${
+                            account.type === "admin"
+                              ? "bg-teal-500/10 text-teal-500"
+                              : "bg-blue-500/10 text-blue-500"
+                          }`}
+                        >
+                          {account.name?.charAt(0)}
+                        </div>
+
+                        <div className="font-bold text-main tracking-tight">{account.name}</div>
+                      </div>
                     </div>
                   </td>
 
@@ -654,34 +868,35 @@ function UsersPage() {
                   <td className="text-muted font-bold text-[11px]">
                     {account.createdAt ? new Date(account.createdAt).toLocaleDateString() : "-"}
                   </td>
+                  <td className="text-muted text-xs">—</td>
 
                   <td>
-                    {account.type === "user" && account.isBlocked ? (
+                    {account.type === "user" && account.isBlocked === true ? (
                       <div className="flex items-center gap-2">
                         <div className="w-2 h-2 rounded-full bg-red-500" />
                         <span className="text-[10px] font-black uppercase tracking-widest text-red-500">
                           Blocked
                         </span>
                       </div>
-                    ) : (
+                    ) : account.status === "active" || account.status === "on-hold" ? (
                       <div className="flex items-center gap-2">
                         <div
                           className={`w-2 h-2 rounded-full ${
                             account.status === "on-hold" ? "bg-orange-500" : "bg-green-500"
-                          } animate-pulse`}
+                          }`}
                         />
-
                         <span
                           className={`text-[10px] font-black uppercase tracking-widest ${
                             account.status === "on-hold" ? "text-orange-500" : "text-green-500"
                           }`}
                         >
-                          {account.status || "active"}
+                          {account.status}
                         </span>
                       </div>
+                    ) : (
+                      <span className="text-xs text-muted">Unavailable</span>
                     )}
                   </td>
-
                   <td className="pr-8 text-right">
                     <ActionMenu
                       account={account}
@@ -693,7 +908,7 @@ function UsersPage() {
               ))
             ) : (
               <tr>
-                <td colSpan="7" className="p-20 text-center text-muted italic">
+                <td colSpan="9" className="p-20 text-center text-muted italic">
                   {loading ? (
                     <div className="flex flex-col items-center gap-4 opacity-50">
                       <div className="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />

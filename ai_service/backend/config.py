@@ -74,6 +74,20 @@ RAG_MAX_CONTEXT_SIZE = int(os.getenv("RAG_MAX_CONTEXT_SIZE", "4000") or "4000")
 RAG_MAX_UPLOAD_BYTES = int(os.getenv("RAG_MAX_UPLOAD_BYTES", "10485760") or "10485760")  # 10 MB default
 
 
+def validate_rag_service_key():
+    if RAG_ENABLED:
+        service_key = (AI_SERVICE_KEY or "").strip()
+
+        if (
+            not service_key
+            or service_key.lower() == "your_internal_ai_service_key"
+        ):
+            raise ValueError(
+                "AI_SERVICE_KEY must be configured with a valid, "
+                "non-placeholder value when RAG_ENABLED is true."
+            )
+
+
 def validate_config():
     if not GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY is required for the AI service.")
@@ -83,6 +97,7 @@ def validate_config():
 
     # Only validate RAG settings when RAG is enabled
     if RAG_ENABLED:
+        validate_rag_service_key()
         # Embedding dimensions must be positive and within pgvector HNSW limit (max 2000)
         if RAG_EMBEDDING_DIMENSIONS <= 0:
             raise ValueError("RAG_EMBEDDING_DIMENSIONS must be greater than 0")

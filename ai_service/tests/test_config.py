@@ -12,6 +12,7 @@ if str(BACKEND_DIR) not in sys.path:
 def import_config(monkeypatch):
     for key in (
         "GEMINI_API_KEY",
+        "AI_SERVICE_KEY",
         "GEMINI_MODEL",
         "GEMINI_EXPLAIN_MODEL",
         "GROQ_API_KEY",
@@ -129,6 +130,7 @@ def test_rag_disabled_ignores_invalid_values(monkeypatch):
 def test_rag_valid_when_enabled(monkeypatch):
     monkeypatch.setenv("RAG_ENABLED", "true")
     config = import_config(monkeypatch)
+    config.AI_SERVICE_KEY = "test-service-key"
     config.GEMINI_API_KEY = "test"
     assert config.validate_config() is None
 
@@ -159,6 +161,38 @@ def test_rag_validation_rules(monkeypatch, env_vars, expected_match):
     for key, val in env_vars.items():
         monkeypatch.setenv(key, val)
     config = import_config(monkeypatch)
+    config.AI_SERVICE_KEY = "test-service-key"
     config.GEMINI_API_KEY = "test"
     with pytest.raises(ValueError, match=expected_match):
         config.validate_config()
+
+
+@pytest.mark.parametrize(
+    "service_key",
+    [
+        "",
+        "   ",
+        "your_internal_ai_service_key",
+        "YOUR_INTERNAL_AI_SERVICE_KEY",
+    ],
+)
+def test_rag_rejects_missing_or_placeholder_service_key(
+    monkeypatch, service_key
+):
+    monkeypatch.setenv("RAG_ENABLED", "true")
+    config = import_config(monkeypatch)
+    config.AI_SERVICE_KEY = service_key
+    config.GEMINI_API_KEY = "test"
+
+    with pytest.raises(ValueError, match="AI_SERVICE_KEY"):
+        config.validate_config()
+
+
+def test_rag_accepts_configured_service_key(monkeypatch):
+    monkeypatch.setenv("RAG_ENABLED", "true")
+
+    config = import_config(monkeypatch)
+    config.AI_SERVICE_KEY = "test-service-key"
+    config.GEMINI_API_KEY = "test"
+
+    assert config.validate_config() is None

@@ -5,7 +5,15 @@ import json
 import logging
 import os
 import subprocess
+from typing import Any
 import edge_tts
+
+# Reuse the shared bounded ffprobe runner and error types from subtitles utils
+from backend.utils.subtitles import (
+    DEFAULT_PROBE_TIMEOUT,
+    MediaProbeError,
+    run_ffprobe,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -133,18 +141,55 @@ async def run_ffmpeg_command(args: list[str]) -> tuple[int, str]:
     return process.returncode, error_message
 
 
-def probe_video_metadata(video_path: str) -> dict:
-    """Return safe delivery metadata without exposing local paths."""
-    result = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-         "stream=width,height,codec_name,avg_frame_rate,bit_rate", "-of", "json", video_path],
-        check=True, capture_output=True, text=True,
-    )
-    stream = (json.loads(result.stdout).get("streams") or [{}])[0]
-    return {
-        "width": int(stream.get("width") or 0),
-        "height": int(stream.get("height") or 0),
-        "codec": stream.get("codec_name") or "unknown",
-        "frame_rate": stream.get("avg_frame_rate") or "unknown",
-        "bit_rate": int(stream.get("bit_rate") or 0),
-    }
+def probe_video_metadata(
+    video_path: str,
+    timeout: float = DEFAULT_PROBE_TIMEOUT,
+    subprocess_mod: Any = subprocess,
+) -> dict:
+    """Return safe delivery metadata without exposing local paths.
+
+    Args:
+        video_path: Path to the video file to inspect.
+        timeout: Maximum duration in seconds to wait for ffprobe (default: 10.0s).
+        subprocess_mod: Subprocess module to use (allows dependency injection in tests).
+
+    Returns:
+        dict: Normalized metadata (width, height, codec, frame_rate, bit_rate).
+
+    Raises:
+        MediaProbeTimeoutError: If ffprobe execution times out.
+        MediaProbeError: If ffprobe fails, executable is missing, or output is invalid JSON.
+    """
+    cmd = [
+        "ffprobe",
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height,codec_name,avg_frame_rate,bit_rate",
+        "-of",
+        "json",
+        video_path,
+    ]
+    # Run ffprobe with a finite timeout and sanitized error mapping
+    result = run_ffprobe(cmd, timeout=timeout, subprocess_mod=subprocess_mod)
+    try:
+        data = json.loads(result.stdout) if result.stdout else {}
+        if not isinstance(data, dict):
+            raise MediaProbeError("Invalid video metadata JSON from probe")
+        streams = data.get("streams")
+        # Fail explicitly if no video stream dict exists instead of returning fake zeroed metadata
+        if not streams or not isinstance(streams, list) or not isinstance(streams[0], dict) or not streams[0]:
+            raise MediaProbeError("No video streams found in probe output")
+        stream = streams[0]
+        return {
+            "width": int(stream.get("width") or 0),
+            "height": int(stream.get("height") or 0),
+            "codec": stream.get("codec_name") or "unknown",
+            "frame_rate": stream.get("avg_frame_rate") or "unknown",
+            "bit_rate": int(stream.get("bit_rate") or 0),
+        }
+    except (json.JSONDecodeError, KeyError, ValueError, TypeError, AttributeError) as exc:
+        # Wrap parsing failures in MediaProbeError without echoing raw stdout
+        raise MediaProbeError("Invalid video metadata JSON from probe") from exc

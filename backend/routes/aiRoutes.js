@@ -7,20 +7,13 @@ import { getCourseAndLessonTitles } from "../controllers/courseController.js";
 import Preferences from "../models/Preference.js";
 import { getVideoQueue } from "../queues/videoQueue.js";
 import { videoGenerationLimiter } from "../middleware/aiRateLimiter.js";
+import { hasCourseEntitlement } from "../utils/courseAccess.js";
 import { Op } from "sequelize";
 import dotenv from "dotenv";
 import { getAIServiceHeaders } from "../utils/aiService.js";
 dotenv.config();
 
 const router = express.Router();
-
-const hasCourseAccess = (user, courseId) => {
-  if (!user) return false;
-  if (user.role === "admin" || user.role === "superadmin") return true;
-  return (user.purchasedCourses || []).some(
-    (course) => Number(course.courseId) === Number(courseId),
-  );
-};
 
 export const tryServeCompletedVideo = async (aiVideo, res) => {
   if (!aiVideo) return false;
@@ -116,7 +109,7 @@ export const serveCachedVideo = async (req, res, next) => {
     const { courseId, lessonId, celebrity } = req.body;
 
     // 🔐 Check purchase
-    if (!hasCourseAccess(req.user, courseId)) {
+    if (!hasCourseEntitlement(req.user, courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -172,7 +165,7 @@ router.post(
     try {
       const { courseId, lessonId, celebrity, voice_id, speech_rate, speech_pitch } = req.body;
 
-      if (!hasCourseAccess(req.user, courseId)) {
+      if (!hasCourseEntitlement(req.user, courseId)) {
         return res.status(403).json({
           success: false,
           error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -368,7 +361,7 @@ router.get("/transcript/:filename", protect, async (req, res) => {
       });
     }
 
-    if (!hasCourseAccess(req.user, cachedVideo.courseId)) {
+    if (!hasCourseEntitlement(req.user, cachedVideo.courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -425,7 +418,7 @@ router.get("/status/:jobId", protect, async (req, res) => {
     }
 
     // Enforce course entitlement before returning video status or URLs
-    if (!hasCourseAccess(req.user, videoJob.courseId)) {
+    if (!hasCourseEntitlement(req.user, videoJob.courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
