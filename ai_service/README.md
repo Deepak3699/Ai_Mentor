@@ -164,26 +164,27 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 | `GET`  | `/transcript-stream/{filename}` | Serve a local transcript file                                    |
 
 Use the running service's FastAPI documentation for the current request and response schemas.
+
 ### Explain Code API
 
 The `/explain-code` endpoint explains, debugs, or optimizes source code using AI providers.
 
 **Endpoint details**
 
-| Property | Value |
-|---|---|
-| HTTP method | POST |
-| API path | `/explain-code` |
+| Property       | Value                |
+| -------------- | -------------------- |
+| HTTP method    | POST                 |
+| API path       | `/explain-code`      |
 | Request schema | `ExplainCodeRequest` |
-| Content type | `application/json` |
+| Content type   | `application/json`   |
 
 **Request fields**
 
-| Field | Type | Required | Validation | Description |
-|---|---|---|---|---|
-| `code` | String | Yes | 1–20,000 characters | Source code to analyze |
-| `language` | String | Yes | 1–50 characters | Programming language of the submitted code |
-| `mode` | String | Yes | `explain`, `debug`, or `optimize` | Operation to perform |
+| Field      | Type   | Required | Validation                        | Description                                |
+| ---------- | ------ | -------- | --------------------------------- | ------------------------------------------ |
+| `code`     | String | Yes      | 1–20,000 characters               | Source code to analyze                     |
+| `language` | String | Yes      | 1–50 characters                   | Programming language of the submitted code |
+| `mode`     | String | Yes      | `explain`, `debug`, or `optimize` | Operation to perform                       |
 
 **Supported modes**
 
