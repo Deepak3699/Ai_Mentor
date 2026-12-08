@@ -222,6 +222,7 @@ function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const statusRequestsRef = useRef(new Set());
   const [isAddAdminOpen, setIsAddAdminOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
@@ -380,6 +381,12 @@ function UsersPage() {
 
     /* ---------------- STATUS ---------------- */
     if (action === "active" || action === "on-hold") {
+      const previousStatus = account.status;
+      const requestKey = `${account.type}-${account.rawId}`;
+
+      if (statusRequestsRef.current.has(requestKey)) return;
+      statusRequestsRef.current.add(requestKey);
+
       try {
         if (account.type === "admin") {
           if (currentAdmin?.id && account.rawId === currentAdmin.id) {
@@ -400,16 +407,38 @@ function UsersPage() {
 
         await callApi(endpoint, {
           method: "PATCH",
-          body: JSON.stringify({
-            status: action,
-          }),
+          body: JSON.stringify({ status: action }),
         });
 
-        showToast(`Account status updated to ${action}`, "success");
+        showToast(`Account status updated to ${action}`, "success", {
+          action: {
+            label: "Undo",
+            onClick: async () => {
+              if (statusRequestsRef.current.has(requestKey)) return;
+              statusRequestsRef.current.add(requestKey);
+
+              try {
+                await callApi(endpoint, {
+                  method: "PATCH",
+                  body: JSON.stringify({ status: previousStatus }),
+                });
+
+                await fetchAccounts();
+                showToast("Status change undone successfully", "success");
+              } catch (err) {
+                showToast("Failed to undo status change: " + err.message, "error");
+              } finally {
+                statusRequestsRef.current.delete(requestKey);
+              }
+            },
+          },
+        });
 
         await fetchAccounts();
       } catch (err) {
         showToast("Failed to update status: " + err.message, "error");
+      } finally {
+        statusRequestsRef.current.delete(requestKey);
       }
     }
   };

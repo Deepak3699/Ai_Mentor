@@ -190,7 +190,6 @@ function CoursesPage() {
     enrolledCount: 0,
     isDeleting: false,
   });
-
   const [builderCourse, setBuilderCourse] = useState(null);
 
   // ── Enrollment Modal ──────────────────────────────────────────────────────
@@ -399,16 +398,33 @@ function CoursesPage() {
     coursesRef.current = courses;
   }, [courses]);
 
+  const statusRequestsRef = useRef(new Set());
+
   /**
    * Optimistic status update with rollback on failure.
    */
   const handleStatusChange = useCallback(
     async (courseId, newStatus) => {
-      const prevCourses = [...coursesRef.current];
+      const requestKey = String(courseId);
 
-      // Optimistic update
+      if (statusRequestsRef.current.has(requestKey)) return;
+
+      const previousCourses = [...coursesRef.current];
+      const previousCourse = previousCourses.find((course) => course.id === courseId);
+
+      if (!previousCourse) return;
+
+      const previousStatus = previousCourse.status;
+      const canUndo =
+        ["published", "disabled"].includes(previousStatus) &&
+        ["published", "disabled"].includes(newStatus);
+
+      statusRequestsRef.current.add(requestKey);
+
       setCourses((prev) =>
-        prev.map((c) => (c.id === courseId ? { ...c, status: newStatus, deletedAt: null } : c)),
+        prev.map((course) =>
+          course.id === courseId ? { ...course, status: newStatus, deletedAt: null } : course,
+        ),
       );
 
       try {
@@ -416,10 +432,44 @@ function CoursesPage() {
           method: "PATCH",
           body: JSON.stringify({ status: newStatus }),
         });
+
+        showToast(`Course status updated to ${newStatus}`, "success", {
+          ...(canUndo && {
+            action: {
+              label: "Undo",
+              onClick: async () => {
+                if (statusRequestsRef.current.has(requestKey)) return;
+                statusRequestsRef.current.add(requestKey);
+
+                try {
+                  await callApi(`/admin/courses/${courseId}/status`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ status: previousStatus }),
+                  });
+
+                  setCourses((prev) =>
+                    prev.map((course) =>
+                      course.id === courseId
+                        ? { ...course, status: previousStatus, deletedAt: null }
+                        : course,
+                    ),
+                  );
+
+                  showToast("Course status change undone", "success");
+                } catch (err) {
+                  showToast("Failed to undo status: " + err.message, "error");
+                } finally {
+                  statusRequestsRef.current.delete(requestKey);
+                }
+              },
+            },
+          }),
+        });
       } catch (err) {
-        // Rollback on failure
-        setCourses(prevCourses);
+        setCourses(previousCourses);
         showToast("Failed to update status: " + err.message, "error");
+      } finally {
+        statusRequestsRef.current.delete(requestKey);
       }
     },
     [showToast],
