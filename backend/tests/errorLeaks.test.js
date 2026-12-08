@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-secret";
 process.env.AI_SERVICE_URL = "http://ai.invalid";
+process.env.AI_SERVICE_KEY = "test-ai-service-key";
 process.env.OAUTH_TOKEN_URL = "http://auth.invalid/token";
 process.env.OAUTH_CLIENT_ID = "test-client";
 process.env.OAUTH_CLIENT_SECRET = "test-secret";

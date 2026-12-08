@@ -3,6 +3,7 @@ import { Course, Module, Lesson, LessonContent } from "../models/modelAssociatio
 import { sequelize } from "../config/db.js";
 import { sendServerError, logServerError, dependencyFailure } from "../utils/apiError.js";
 import { courseDuration } from "../utils/courseDuration.js";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 import { AppError, ForbiddenError, NotFoundError, forwardError } from "../utils/error.js";
 
 /* =========================
@@ -655,6 +656,7 @@ const generateCourseSyllabusWithAI = async (req, res, next) => {
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
+        ...getAIServiceHeaders(),
       },
       body: JSON.stringify({
         course_title: course.title,
