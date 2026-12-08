@@ -224,7 +224,7 @@ function MobileModal({ open, onBack, onClose, title, children }) {
 export default function Settings() {
   const { t } = useTranslation();
   const [originalNotifications, setOriginalNotifications] = useState(null);
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accessibilitySettings, setAccessibilitySettings } = useTheme();
   const [contactForm, setContactForm] = useState({ subject: "", message: "" });
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
@@ -254,16 +254,6 @@ export default function Settings() {
     appearance: { theme: "light", language: "en" },
   });
 
-  const [accessibilitySettings, setAccessibilitySettings] = useState(() => {
-    try {
-      const saved = localStorage.getItem("accessibilityPreferences");
-      return saved
-        ? { reducedMotion: false, textScale: "normal", highContrast: false, ...JSON.parse(saved) }
-        : { reducedMotion: false, textScale: "normal", highContrast: false };
-    } catch {
-      return { reducedMotion: false, textScale: "normal", highContrast: false };
-    }
-  });
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
   useEffect(() => {
@@ -1100,17 +1090,20 @@ export default function Settings() {
             <h3 className="font-bold text-main">Reduced Motion</h3>
             <p className="text-sm text-muted">Reduce animations and transitions.</p>
           </div>
-          <input
-            type="checkbox"
-            checked={accessibilitySettings.reducedMotion}
-            onChange={(e) =>
-              setAccessibilitySettings((prev) => ({
-                ...prev,
-                reducedMotion: e.target.checked,
-              }))
-            }
-            aria-label="Enable reduced motion"
-          />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={accessibilitySettings.reducedMotion}
+              onChange={(e) =>
+                setAccessibilitySettings((prev) => ({
+                  ...prev,
+                  reducedMotion: e.target.checked,
+                }))
+              }
+              aria-label="Enable reduced motion"
+            />
+            <span className="text-sm text-main">Enable reduced motion</span>
+          </label>
         </div>
 
         <div>
@@ -1139,17 +1132,20 @@ export default function Settings() {
             <h3 className="font-bold text-main">High Contrast</h3>
             <p className="text-sm text-muted">Increase contrast for better readability.</p>
           </div>
-          <input
-            type="checkbox"
-            checked={accessibilitySettings.highContrast}
-            onChange={(e) =>
-              setAccessibilitySettings((prev) => ({
-                ...prev,
-                highContrast: e.target.checked,
-              }))
-            }
-            aria-label="Enable high contrast"
-          />
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={accessibilitySettings.highContrast}
+              onChange={(e) =>
+                setAccessibilitySettings((prev) => ({
+                  ...prev,
+                  highContrast: e.target.checked,
+                }))
+              }
+              aria-label="Enable high contrast"
+            />
+            <span className="text-sm text-main">Enable high contrast</span>
+          </label>
         </div>
 
         <button
