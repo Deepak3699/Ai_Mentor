@@ -351,6 +351,14 @@
       "empty": "पहली उपलब्धि पाने के लिए एक कोर्स पूरा करें या लगातार 3 दिन पढ़ाई करें।"
     },
     "hours_unit": "घंटे",
+    "weekly_study_time_title": "साप्ताहिक अध्ययन समय",
+    "weekly_study_time_subtitle": "इस सप्ताह हर दिन पढ़े गए घंटे",
+    "weekly_study_time_hours_value": "{{value}} घंटे",
+    "weekly_study_time_aria": "साप्ताहिक अध्ययन समय: कुल {{total}} घंटे, सबसे ज़्यादा {{day}} को",
+    "weekly_study_time_col_day": "दिन",
+    "weekly_study_time_col_hours": "घंटे",
+    "weekly_study_time_empty_title": "इस सप्ताह कोई अध्ययन समय दर्ज नहीं हुआ",
+    "weekly_study_time_empty_hint": "पढ़ाई शुरू करते ही आपके अध्ययन के घंटे यहाँ दिखेंगे।",
     "this_week": "इस सप्ताह",
     "completion_breakdown": {
       "title": "पूर्णता विवरण",

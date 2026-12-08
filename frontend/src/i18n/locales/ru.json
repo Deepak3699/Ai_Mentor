@@ -351,6 +351,14 @@
       "empty": "Завершите курс или занимайтесь 3 дня подряд, чтобы получить первое достижение."
     },
     "hours_unit": "ч",
+    "weekly_study_time_title": "Время обучения за неделю",
+    "weekly_study_time_subtitle": "Количество часов обучения за каждый день этой недели",
+    "weekly_study_time_hours_value": "{{value}} ч",
+    "weekly_study_time_aria": "Время обучения за неделю: всего {{total}} ч, больше всего занятий в день {{day}}",
+    "weekly_study_time_col_day": "День",
+    "weekly_study_time_col_hours": "Часы",
+    "weekly_study_time_empty_title": "На этой неделе время обучения не записано",
+    "weekly_study_time_empty_hint": "Здесь будут отображаться ваши учебные часы, как только вы начнёте обучение.",
     "this_week": "на этой неделе",
     "completion_breakdown": {
       "title": "Распределение прогресса",

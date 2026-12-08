@@ -351,6 +351,14 @@
       "empty": "Conclua um curso ou estude por 3 dias seguidos para conquistar sua primeira conquista."
     },
     "hours_unit": "h",
+    "weekly_study_time_title": "Tempo de Estudo Semanal",
+    "weekly_study_time_subtitle": "Horas estudadas em cada dia desta semana",
+    "weekly_study_time_hours_value": "{{value}} horas",
+    "weekly_study_time_aria": "Tempo de estudo semanal: total de {{total}} horas, maior tempo de estudo na {{day}}",
+    "weekly_study_time_col_day": "Dia",
+    "weekly_study_time_col_hours": "Horas",
+    "weekly_study_time_empty_title": "Nenhum tempo de estudo registrado esta semana",
+    "weekly_study_time_empty_hint": "Suas horas de estudo aparecerão aqui quando você começar a estudar.",
     "this_week": "esta semana",
     "completion_breakdown": {
       "title": "Detalhamento de Conclusão",

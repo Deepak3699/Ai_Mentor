@@ -351,6 +351,14 @@
       "empty": "完成一门课程或连续学习3天，即可获得你的第一个成就。"
     },
     "hours_unit": "小时",
+    "weekly_study_time_title": "每周学习时间",
+    "weekly_study_time_subtitle": "本周每天的学习时长",
+    "weekly_study_time_hours_value": "{{value}} 小时",
+    "weekly_study_time_aria": "每周学习时间：总计 {{total}} 小时，学习时间最长的是 {{day}}",
+    "weekly_study_time_col_day": "日期",
+    "weekly_study_time_col_hours": "小时",
+    "weekly_study_time_empty_title": "本周暂无学习时间记录",
+    "weekly_study_time_empty_hint": "开始学习后，您的学习时长将在这里显示。",
     "this_week": "本周",
     "completion_breakdown": {
       "title": "完成情况细分",

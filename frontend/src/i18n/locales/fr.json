@@ -351,6 +351,14 @@
       "empty": "Terminez un cours ou étudiez 3 jours de suite pour obtenir votre première réussite."
     },
     "hours_unit": "h",
+    "weekly_study_time_title": "Temps d'étude hebdomadaire",
+    "weekly_study_time_subtitle": "Heures étudiées chaque jour cette semaine",
+    "weekly_study_time_hours_value": "{{value}} heures",
+    "weekly_study_time_aria": "Temps d'étude hebdomadaire : total de {{total}} heures, le plus le {{day}}",
+    "weekly_study_time_col_day": "Jour",
+    "weekly_study_time_col_hours": "Heures",
+    "weekly_study_time_empty_title": "Aucun temps d'étude enregistré cette semaine",
+    "weekly_study_time_empty_hint": "Vos heures d'étude apparaîtront ici dès que vous commencerez à apprendre.",
     "this_week": "cette semaine",
     "completion_breakdown": {
       "title": "Répartition de l'Achèvement",
