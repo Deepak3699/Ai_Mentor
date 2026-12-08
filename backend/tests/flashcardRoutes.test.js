@@ -21,6 +21,7 @@ test("flashcard routes persist decks and protect mastery by learner", async (t) 
   const originalFetch = globalThis.fetch;
   const originalJwtSecret = process.env.JWT_SECRET;
   const originalAiServiceUrl = process.env.AI_SERVICE_URL;
+  const originalAiServiceKey = process.env.AI_SERVICE_KEY;
   const cards = Array.from({ length: 5 }, (_, index) => ({
     id: index + 1,
     front: `Question ${index + 1}?`,
@@ -39,6 +40,7 @@ test("flashcard routes persist decks and protect mastery by learner", async (t) 
 
   process.env.JWT_SECRET = tokenSecret;
   process.env.AI_SERVICE_URL = "http://ai-service.test";
+  process.env.AI_SERVICE_KEY = "test-ai-service-key";
   User.findByPk = async () => ({
     id: userId,
     purchasedCourses: [{ courseId }],
@@ -131,5 +133,7 @@ test("flashcard routes persist decks and protect mastery by learner", async (t) 
     else process.env.JWT_SECRET = originalJwtSecret;
     if (originalAiServiceUrl === undefined) delete process.env.AI_SERVICE_URL;
     else process.env.AI_SERVICE_URL = originalAiServiceUrl;
+    if (originalAiServiceKey === undefined) delete process.env.AI_SERVICE_KEY;
+    else process.env.AI_SERVICE_KEY = originalAiServiceKey;
   }
 });

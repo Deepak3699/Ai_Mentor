@@ -363,3 +363,11 @@ The AI route (`/api/ai/generate-video`) implements a **cache-first** strategy:
 3. If the cache is valid → return immediately (no generation cost).
 4. If cache is stale/missing → call the Python AI service, then save the result to the DB.
 5. When the job completes and a Cloudinary URL is available, it is persisted to the `AIVideo` record for CDN serving.
+
+---
+
+## 📁 Upload Storage & Retention Policy
+
+- **Local development (`backend/uploads/`):** `backend/server.js` serves `backend/uploads/` at `/uploads` (`express.static`). Only `backend/uploads/.gitkeep` is tracked in Git; all runtime user uploads are excluded via `/backend/uploads/*` in the root `.gitignore`.
+- **Production storage:** Production deployments should not store user uploads on ephemeral local container disk. Configure managed object/CDN storage (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) for persistent media delivery and retention.
+- **Git-history assessment (Issue #153):** The three previously tracked files (`1779936218945.jpg` [0 bytes], `1790528175483.png`, `1790528265274.png`) were untracked via `git rm --cached`. Because `1790528175483.png` and `1790528265274.png` contain personal photos (committed in `a27243d`), maintainers should coordinate a history rewrite (`git filter-repo --invert-paths --path backend/uploads/1790528175483.png --path backend/uploads/1790528265274.png`) if full removal from clone history is required.

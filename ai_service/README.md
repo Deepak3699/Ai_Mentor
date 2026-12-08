@@ -46,7 +46,7 @@ Generated media is temporary when Cloudinary delivery succeeds. The service remo
 The local environment requires:
 
 - Python 3.11 available through `python`
-- FFmpeg available on `PATH`
+- FFmpeg and ffprobe available on `PATH`
 - Redis or Memurai listening on port `6379` for queued video generation
 - `ai_service/backend/.env` with a real `GEMINI_API_KEY`
 
@@ -235,7 +235,7 @@ For API exploration, start the service and open the FastAPI documentation at `ht
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | AI environment file is missing         | Copy `ai_service/backend/.env.example` to `ai_service/backend/.env`, add `GEMINI_API_KEY`, then run `npm run setup:ai` |
 | `GEMINI_API_KEY` is not configured     | Add a real Gemini key without sharing it, then rerun setup                                                             |
-| FFmpeg is unavailable                  | Install FFmpeg, ensure it is on `PATH`, restart the terminal, and run `npm run setup:ai`                               |
+| FFmpeg or ffprobe is unavailable       | Install FFmpeg (includes ffprobe), ensure both are on `PATH`, restart the terminal, and run `npm run setup:ai`         |
 | Redis or Memurai warning               | Start a Redis-compatible service on port `6379`; queued video generation requires it                                   |
 | D-ID configuration is missing          | The service uses the local FFmpeg fallback renderer                                                                    |
 | Cloudinary configuration is incomplete | Cloud delivery is disabled and the supported local delivery path is used                                               |
