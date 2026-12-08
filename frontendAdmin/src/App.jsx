@@ -105,7 +105,12 @@ function App() {
         <main
           className={`min-h-screen transition-all duration-300 ${sidebarCollapsed ? "lg:ml-24" : "lg:ml-80"}`}
         >
-          <Header title={title} onMenuClick={() => setMobileNav(true)} />
+          <Header
+            title={title}
+            onMenuClick={() => setMobileNav(true)}
+            onToggleSidebar={() => setSidebarCollapsed((prev) => !prev)}
+            sidebarCollapsed={sidebarCollapsed}
+          />
 
           <section className="p-4 md:p-8">
             <div className="rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_8px_rgba(26,26,26,0.06)]">
