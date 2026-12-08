@@ -50,7 +50,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.13.0",
     "globals": "^17.4.0",
-    "ioredis-mock": "^8.13.1",
+    "ioredis-mock": "^9.0.0",
     "nodemon": "^3.1.14"
   }
 }
