@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "test-secret";
 process.env.AI_SERVICE_URL = "http://ai.invalid";
+process.env.AI_SERVICE_KEY = "test-ai-service-key";
 
 const { default: app } = await import("../server.js");
 const { sequelize } = await import("../config/db.js");
