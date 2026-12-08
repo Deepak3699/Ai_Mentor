@@ -54,7 +54,14 @@ from backend.services.media_processor import (
 from backend.services.providers import manager as provider_manager
 from backend.services.providers.gemini_provider import gemini_client
 from backend.services.providers.groq_provider import groq_client
-from backend.utils.subtitles import write_subtitles
+from backend.utils.subtitles import (
+    DEFAULT_PROBE_TIMEOUT,
+    MediaProbeError,
+    MediaProbeTimeoutError,
+    get_audio_duration,
+    run_ffprobe,
+    write_subtitles,
+)
 
 generate_flashcards = provider_manager.generate_flashcards
 generate_lesson_script = provider_manager.generate_lesson_script
@@ -87,6 +94,9 @@ __all__ = [
     "active_jobs",
     "asyncio",
     "app",
+    "DEFAULT_PROBE_TIMEOUT",
+    "MediaProbeError",
+    "MediaProbeTimeoutError",
     "build_avatar_normalization_args",
     "build_fallback_ffmpeg_args",
     "build_landscape_video_filter",
@@ -103,6 +113,7 @@ __all__ = [
     "generate_tts",
     "generation_cache",
     "gemini_client",
+    "get_audio_duration",
     "get_job_status",
     "get_voices",
     "get_celebrity_video",
@@ -118,6 +129,7 @@ __all__ = [
     "queue_job",
     "remove_failed_generation_cache",
     "requests",
+    "run_ffprobe",
     "run_ffmpeg_command",
     "run_tracked_lesson",
     "shutdown_failed_jobs",
