@@ -90,6 +90,38 @@ def test_fenced_code_is_preserved_as_a_unit():
     assert chunks[0].heading_path.headings == ("Code",)
 
 
+def test_long_prose_chunks_include_bounded_overlap_without_exceeding_size():
+    config = ChunkConfig(chunk_size=10, chunk_overlap=3, min_chunk_size=0)
+    document = SourceDocument(
+        text=" ".join(f"word{index:03d}" for index in range(60))
+    )
+
+    chunks = chunk(document, config)
+
+    assert len(chunks) > 2
+    assert all(item.token_estimate <= config.chunk_size for item in chunks)
+
+    for previous, current in zip(chunks, chunks[1:]):
+        previous_words = previous.text.split()
+        current_words = current.text.split()
+        overlap_words = next(
+            (
+                size
+                for size in range(
+                    min(len(previous_words), len(current_words)),
+                    0,
+                    -1,
+                )
+                if previous_words[-size:] == current_words[:size]
+            ),
+            0,
+        )
+
+        assert overlap_words > 0
+        overlap_text = " ".join(current_words[:overlap_words])
+        assert estimate_tokens(overlap_text) <= config.chunk_overlap
+
+
 def test_chunking_is_ordered_and_does_not_repeat_across_headings():
     document = SourceDocument(
         text="# One\n\nFirst paragraph.\n\n# Two\n\nSecond paragraph.",

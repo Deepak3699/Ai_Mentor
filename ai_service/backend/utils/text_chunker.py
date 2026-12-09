@@ -145,6 +145,22 @@ def _split_long_sentence(
     return parts
 
 
+def _text_suffix_within_token_budget(text: str, token_budget: int) -> str:
+    """Return the largest word-boundary suffix within the token budget."""
+
+    suffix = []
+
+    for word in reversed(text.split()):
+        candidate = " ".join([word, *suffix])
+
+        if estimate_tokens(candidate) > token_budget:
+            break
+
+        suffix.insert(0, word)
+
+    return " ".join(suffix)
+
+
 def _split_paragraph(
     paragraph: str,
     chunk_size: int
@@ -224,9 +240,15 @@ def _parse_document(
         paragraph = "\n".join(paragraph_lines).strip()
         paragraph_lines.clear()
 
+        paragraph_chunk_size = (
+            config.chunk_size - config.chunk_overlap - 1
+            if config.chunk_overlap
+            else config.chunk_size
+        )
+
         for part in _split_paragraph(
             paragraph,
-            config.chunk_size
+            max(1, paragraph_chunk_size)
         ):
             units.append(
                 _TextUnit(part, get_heading_path())
@@ -360,21 +382,23 @@ def _join_units(units: list[_TextUnit]) -> str:
 def _build_chunks(
     units: list[_TextUnit],
     config: ChunkConfig
-) -> list[tuple[str, HeadingPath]]:
+) -> list[tuple[str, HeadingPath, str]]:
     """Group related text units without exceeding the size limit."""
 
     chunks = []
     current_units = []
     current_path = None
+    current_overlap = ""
 
     for unit in units:
 
         # Keep different heading sections separate.
         if current_units and unit.heading_path != current_path:
             chunks.append(
-                (_join_units(current_units), current_path)
+                (_join_units(current_units), current_path, current_overlap)
             )
             current_units = []
+            current_overlap = ""
 
         candidate_units = current_units + [unit]
         candidate_text = _join_units(candidate_units)
@@ -384,23 +408,50 @@ def _build_chunks(
             and estimate_tokens(candidate_text) > config.chunk_size
         ):
             chunks.append(
-                (_join_units(current_units), current_path)
+                (_join_units(current_units), current_path, current_overlap)
             )
 
-            # Reuse previous units to provide context to the next chunk.
             overlap_units = []
             overlap_size = 0
 
             for previous in reversed(current_units):
                 size = estimate_tokens(previous.text)
+                remaining = config.chunk_overlap - overlap_size
 
-                if overlap_size + size > config.chunk_overlap:
-                    break
+                if previous.is_code:
+                    if size > remaining:
+                        break
 
-                overlap_units.insert(0, previous)
-                overlap_size += size
+                    overlap_units.insert(0, previous)
+                    overlap_size += size
+                    continue
+
+                if size <= remaining:
+                    overlap_units.insert(0, previous)
+                    overlap_size += size
+                    continue
+
+                suffix = _text_suffix_within_token_budget(
+                    previous.text,
+                    remaining,
+                )
+                if suffix:
+                    overlap_units.insert(
+                        0,
+                        _TextUnit(suffix, previous.heading_path),
+                    )
+                    overlap_size += estimate_tokens(suffix)
+                break
+
+            while (
+                overlap_units
+                and estimate_tokens(_join_units(overlap_units))
+                > config.chunk_overlap
+            ):
+                overlap_units.pop(0)
 
             current_units = overlap_units + [unit]
+            current_overlap = _join_units(overlap_units)
 
             # Remove overlap if it prevents the new chunk from fitting.
             while (
@@ -409,6 +460,7 @@ def _build_chunks(
                 > config.chunk_size
             ):
                 current_units.pop(0)
+                current_overlap = _join_units(current_units[:-1])
 
         else:
             current_units = candidate_units
@@ -417,34 +469,38 @@ def _build_chunks(
 
     if current_units:
         chunks.append(
-            (_join_units(current_units), current_path)
+            (_join_units(current_units), current_path, current_overlap)
         )
 
     return chunks
 
 
 def _merge_trailing_chunk(
-    chunks: list[tuple[str, HeadingPath]],
+    chunks: list[tuple[str, HeadingPath, str]],
     config: ChunkConfig
-) -> list[tuple[str, HeadingPath]]:
+) -> list[tuple[str, HeadingPath, str]]:
     """Merge a small final chunk when the size limit allows it."""
 
     if len(chunks) < 2:
         return chunks
 
-    previous_text, previous_path = chunks[-2]
-    last_text, last_path = chunks[-1]
+    previous_text, previous_path, previous_overlap = chunks[-2]
+    last_text, last_path, last_overlap = chunks[-1]
 
     if previous_path != last_path:
         return chunks
 
-    if estimate_tokens(last_text) >= config.min_chunk_size:
+    new_text = last_text[len(last_overlap):]
+    if new_text.startswith("\n\n"):
+        new_text = new_text[2:]
+
+    if estimate_tokens(new_text) >= config.min_chunk_size:
         return chunks
 
-    merged_text = f"{previous_text}\n\n{last_text}"
+    merged_text = f"{previous_text}\n\n{new_text}"
 
     if estimate_tokens(merged_text) <= config.chunk_size:
-        chunks[-2] = (merged_text, previous_path)
+        chunks[-2] = (merged_text, previous_path, previous_overlap)
         chunks.pop()
 
     return chunks
@@ -477,7 +533,7 @@ def chunk(
 
     result = []
 
-    for index, (text, heading_path) in enumerate(chunks):
+    for index, (text, heading_path, _) in enumerate(chunks):
         result.append(
             TextChunk(
                 index=index,
