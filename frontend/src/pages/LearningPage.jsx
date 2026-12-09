@@ -540,8 +540,7 @@ export default function Learning() {
     };
   }, [videoRef]);
 
-
-    // Record study time: count only while the video is playing, send in batches.
+  // Record study time: count only while the video is playing, send in batches.
   const pendingStudyMsRef = useRef(0);
 
   const flushStudyTime = useCallback((minSeconds) => {
