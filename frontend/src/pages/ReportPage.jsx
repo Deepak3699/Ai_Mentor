@@ -10,7 +10,6 @@ import { getErrorMessage } from "../lib/errorHandling.js";
 const ReportPage = () => {
   const { user } = useAuth();
   const [form, setForm] = useState({
-
     email: "",
     phone: "",
     description: "",
@@ -50,10 +49,7 @@ const ReportPage = () => {
       try {
         const parsedDraft = JSON.parse(savedDraft);
 
-        if (
-          typeof parsedDraft.description === "string" &&
-          parsedDraft.description.trim()
-        ) {
+        if (typeof parsedDraft.description === "string" && parsedDraft.description.trim()) {
           setDraftText(parsedDraft.description);
           setShowDraftPrompt(true);
         } else {
@@ -77,10 +73,7 @@ const ReportPage = () => {
       return;
     }
 
-    localStorage.setItem(
-      draftKey,
-      JSON.stringify({ description: form.description })
-    );
+    localStorage.setItem(draftKey, JSON.stringify({ description: form.description }));
   }, [form.description, loadedDraftKey, draftKey, showDraftPrompt]);
 
   const handleChange = (e) => {
@@ -233,9 +226,7 @@ const ReportPage = () => {
         <div className="bg-card border border-border rounded-3xl p-8 shadow-sm">
           {showDraftPrompt && (
             <div className="mb-6 p-5 rounded-xl border border-teal-500/30 bg-teal-500/5">
-              <h3 className="font-bold text-main mb-2">
-                Unsaved Draft Found
-              </h3>
+              <h3 className="font-bold text-main mb-2">Unsaved Draft Found</h3>
               <p className="text-sm text-muted mb-4">
                 We found your previous report description. Would you like to recover it?
               </p>
