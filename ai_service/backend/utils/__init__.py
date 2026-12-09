@@ -1,4 +1,6 @@
+
 from backend.utils.logging_utils import log_event, short_error
+
 from backend.utils.subtitles import (
     DEFAULT_PROBE_TIMEOUT,
     MediaProbeError,
@@ -9,12 +11,24 @@ from backend.utils.subtitles import (
     run_ffprobe,
     write_subtitles,
 )
+
 from backend.utils.cloud_storage import (
     configure_cloudinary,
     upload_subtitle,
     upload_subtitles,
     upload_video,
 )
+
+from backend.utils.text_chunker import (
+    ChunkConfig,
+    SourceDocument,
+    HeadingPath,
+    TextChunk,
+    chunk,
+    estimate_tokens,
+    generate_hash,
+)
+
 
 __all__ = [
     "DEFAULT_PROBE_TIMEOUT",
@@ -31,4 +45,11 @@ __all__ = [
     "upload_video",
     "upload_subtitle",
     "upload_subtitles",
+    "ChunkConfig",
+    "SourceDocument",
+    "HeadingPath",
+    "TextChunk",
+    "chunk",
+    "estimate_tokens",
+    "generate_hash",
 ]

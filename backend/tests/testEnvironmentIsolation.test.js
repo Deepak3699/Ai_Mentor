@@ -54,3 +54,28 @@ test("test mode ignores production database, Cloudinary, and Firebase settings",
     firebaseApps: 0,
   });
 });
+
+test("development mode skips Firebase initialization when credentials are missing", () => {
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      'await import("./controllers/authController.js"); console.log("controller-imported");',
+    ],
+    {
+      cwd: new URL("..", import.meta.url),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        FIREBASE_PROJECT_ID: "",
+        FIREBASE_CLIENT_EMAIL: "",
+        FIREBASE_PRIVATE_KEY: "",
+      },
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /controller-imported/);
+});
