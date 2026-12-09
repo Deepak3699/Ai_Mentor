@@ -1,10 +1,30 @@
 // LoginPage.jsx
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff, Shield, Lock, Mail } from "lucide-react";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+const requestedPath = location.state?.from;
+const sessionExpired = location.state?.sessionExpired;
+
+const safeReturnPath = (() => {
+  try {
+    const target = new URL(
+      typeof requestedPath === "string" ? requestedPath : "/dashboard",
+      window.location.origin,
+    );
+
+    if (target.origin !== window.location.origin || target.pathname === "/login") {
+      return "/dashboard";
+    }
+  return target.pathname;
+  } catch {
+    return "/dashboard";
+  }
+})();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +53,7 @@ const LoginPage = () => {
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data));
-      navigate("/dashboard", { replace: true });
+      navigate(safeReturnPath, { replace: true });
     } catch (err) {
       setError(err.message || "Unable to login");
     } finally {
@@ -108,7 +128,13 @@ const LoginPage = () => {
                 </h3>
                 <p className="text-slate-400 text-xs lg:text-sm">Access your admin dashboard</p>
               </div>
-
+              {sessionExpired && (
+                 <div className="mb-4 p-3 bg-yellow-500/20 border border-yellow-500 rounded-lg">
+                    <p className="text-yellow-200 text-xs font-medium">
+                      Your session has expired. Please log in again.
+                    </p>
+                 </div>
+             )}
               {/* Error Message */}
               {error && (
                 <div className="mb-4 p-3 bg-red-500/20 border border-red-500 rounded-lg">
