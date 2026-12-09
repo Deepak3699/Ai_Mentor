@@ -779,6 +779,7 @@ export default function Learning() {
   // ── Keyboard shortcuts — AFTER all functions are defined ──
   useEffect(() => {
     function handleKeyDown(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (
         event.target.isContentEditable ||
         event.target.closest?.("button, a, summary, input, textarea, select")
@@ -860,6 +861,55 @@ export default function Learning() {
     allLessons,
     volume,
   ]);
+
+  // Preserve playback position and state across tab visibility changes
+  useEffect(() => {
+    const lessonId = learningData?.currentLesson?.id;
+    if (!lessonId) return undefined;
+    const storageKey = `ai_mentor_playback_${courseId}_${lessonId}`;
+
+    const handleVisibilityChange = () => {
+      const video = videoRef.current;
+      if (!video) return;
+      if (document.hidden) {
+        try {
+          sessionStorage.setItem(
+            storageKey,
+            JSON.stringify({
+              currentTime: video.currentTime || 0,
+              wasPlaying: !video.paused && !video.ended,
+            }),
+          );
+        } catch {
+          // Ignore storage quota or private browsing errors
+        }
+      } else {
+        try {
+          const raw = sessionStorage.getItem(storageKey);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (
+            typeof saved.currentTime === "number" &&
+            saved.currentTime > 0 &&
+            Math.abs(video.currentTime - saved.currentTime) > 0.5 &&
+            isFinite(video.duration) &&
+            saved.currentTime < video.duration
+          ) {
+            video.currentTime = saved.currentTime;
+            handleProgress();
+          }
+          if (saved.wasPlaying && video.paused && !isCelebrityModalOpen && !isFlashcardStudyOpen) {
+            setIsPlaying(true);
+          }
+        } catch {
+          // Ignore malformed session data
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [courseId, learningData?.currentLesson?.id, isCelebrityModalOpen, isFlashcardStudyOpen]);
 
   // One measured workspace width controls both layout and Transcript mode.
   useEffect(() => {
