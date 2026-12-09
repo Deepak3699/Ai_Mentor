@@ -3,12 +3,15 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import asynccontextmanager
+
+import backend.config as config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.v1.router import api_v1_router
 from backend.config import validate_rag_service_key
+from backend.services.embedding_guard import run_startup_schema_guard
 from backend.job_shutdown import wait_for_jobs_to_finish
 from backend.services.job_tracker import (
     active_jobs,
@@ -34,6 +37,8 @@ os.makedirs(text_output_path, exist_ok=True)
 async def lifespan(app: FastAPI):
     validate_rag_service_key()
     check_ffmpeg()
+    if config.RAG_ENABLED:
+        app.state.rag_schema_guard = run_startup_schema_guard()
     job_tracker.shutting_down = False
     yield
 
