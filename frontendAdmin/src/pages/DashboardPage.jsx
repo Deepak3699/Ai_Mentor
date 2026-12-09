@@ -742,7 +742,7 @@ function DateRangeDropdown({ value, onChange, theme }) {
         <div
           role="listbox"
           aria-label="Select dashboard date range"
-          className={`absolute right-0 mt-2 w-44 rounded-lg border p-1.5 z-30 ${theme.dropdownMenu}`}
+          className={`absolute left-0 sm:left-auto sm:right-0 mt-2 w-44 rounded-lg border p-1.5 z-30 ${theme.dropdownMenu}`}
         >
           {DATE_RANGE_OPTIONS.map((option) => {
             const active = option.value === current.value;
@@ -981,7 +981,7 @@ function PlatformAnalyticsCard({ analytics, theme }) {
       </div>
 
       <div className="relative w-full">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-52 overflow-visible">
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-44 sm:h-52 overflow-visible">
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={strokeColor} stopOpacity="0.14" />

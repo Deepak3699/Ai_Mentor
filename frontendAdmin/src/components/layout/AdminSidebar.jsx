@@ -78,24 +78,23 @@ function AdminSidebar({
             isDark ? "border-zinc-800" : "border-slate-200"
           }`}
         >
-          {collapsed ? (
+          {collapsed && (
             <button
               type="button"
               onClick={() => handleNav("dashboard")}
               aria-label="UptoSkills Admin Dashboard"
-              className="mx-auto flex items-center justify-center w-9 h-9 rounded-lg"
+              className="hidden lg:flex mx-auto items-center justify-center w-9 h-9 rounded-lg"
             >
-              <img src="/US.png" alt="UptoSkills" className="h-7 w-7 object-contain" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleNav("dashboard")}
-              className="flex items-center gap-2.5 text-left min-w-0"
-            >
-              <img src="/upto.png" alt="UptoSkills" className="h-7 w-auto shrink-0" />
+              <img src="/US.png" alt="UptoSkills" className="h-7 w-7 object-contain rounded-md" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => handleNav("dashboard")}
+            className={`${collapsed ? "flex lg:hidden" : "flex"} items-center gap-2.5 text-left min-w-0`}
+          >
+            <img src="/upto.png" alt="UptoSkills" className="h-7 w-auto shrink-0" />
+          </button>
 
           <button
             onClick={onMobileClose}
@@ -113,7 +112,7 @@ function AdminSidebar({
 
         <nav
           className={`mt-4 px-3 flex-1 scrollbar-hide ${
-            collapsed ? "overflow-visible" : "overflow-y-auto"
+            collapsed ? "overflow-y-auto lg:overflow-visible" : "overflow-y-auto"
           }`}
         >
           <div className="space-y-1.5 pb-6">
@@ -129,7 +128,7 @@ function AdminSidebar({
                   aria-current={active ? "page" : undefined}
                   title={collapsed ? label : undefined}
                   className={`group relative w-full flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
-                    collapsed ? "justify-center" : "gap-3"
+                    collapsed ? "gap-3 lg:justify-center lg:gap-0" : "gap-3"
                   } ${
                     active
                       ? isDark
@@ -150,7 +149,7 @@ function AdminSidebar({
                           : "text-slate-500 group-hover:text-slate-900"
                     }`}
                   />
-                  {!collapsed && <span className="truncate">{label}</span>}
+                  <span className={collapsed ? "truncate lg:hidden" : "truncate"}>{label}</span>
 
                   {collapsed && (
                     <div
@@ -176,7 +175,9 @@ function AdminSidebar({
         >
           <div
             className={`rounded-lg border transition-colors ${
-              collapsed ? "p-1.5 flex justify-center" : "p-2.5 flex items-center gap-2.5"
+              collapsed
+                ? "p-2.5 flex items-center gap-2.5 lg:p-1.5 lg:justify-center lg:gap-0"
+                : "p-2.5 flex items-center gap-2.5"
             } ${isDark ? "bg-zinc-900 border-zinc-800" : "bg-slate-50 border-slate-200"}`}
           >
             <img
@@ -186,39 +187,41 @@ function AdminSidebar({
               }`}
               alt={displayName}
             />
-            {!collapsed && (
-              <>
-                <div className="flex-1 min-w-0 text-left">
-                  <p
-                    className={`text-xs font-semibold truncate uppercase tracking-tight ${
-                      isDark ? "text-zinc-100" : "text-slate-900"
-                    }`}
-                  >
-                    {displayName}
-                  </p>
-                  <p
-                    className={`text-[10px] font-medium truncate uppercase tracking-wider ${
-                      isDark ? "text-zinc-400" : "text-slate-500"
-                    }`}
-                  >
-                    {roleLabel}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleNav("settings")}
-                  aria-label="Account settings"
-                  title="Settings"
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
-                    isDark
-                      ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
-                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
-                  }`}
-                >
-                  <Flaticon name="settings" className="text-base" />
-                </button>
-              </>
-            )}
+            <div
+              className={
+                collapsed ? "flex-1 min-w-0 text-left lg:hidden" : "flex-1 min-w-0 text-left"
+              }
+            >
+              <p
+                className={`text-xs font-semibold truncate uppercase tracking-tight ${
+                  isDark ? "text-zinc-100" : "text-slate-900"
+                }`}
+              >
+                {displayName}
+              </p>
+              <p
+                className={`text-[10px] font-medium truncate uppercase tracking-wider ${
+                  isDark ? "text-zinc-400" : "text-slate-500"
+                }`}
+              >
+                {roleLabel}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleNav("settings")}
+              aria-label="Account settings"
+              title="Settings"
+              className={`${
+                collapsed ? "w-8 h-8 flex lg:hidden" : "w-8 h-8 flex"
+              } rounded-lg items-center justify-center transition-colors shrink-0 ${
+                isDark
+                  ? "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-200/70"
+              }`}
+            >
+              <Flaticon name="settings" className="text-base" />
+            </button>
           </div>
 
           {onLogoutClick && (
@@ -228,7 +231,7 @@ function AdminSidebar({
               aria-label="Logout"
               title={collapsed ? "Logout" : undefined}
               className={`w-full flex items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
-                collapsed ? "justify-center" : "justify-center gap-2"
+                collapsed ? "justify-center gap-2 lg:gap-0" : "justify-center gap-2"
               } ${
                 isDark
                   ? "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
@@ -236,7 +239,7 @@ function AdminSidebar({
               }`}
             >
               <Flaticon name="exit" className="text-sm shrink-0" />
-              {!collapsed && <span>Logout</span>}
+              <span className={collapsed ? "lg:hidden" : undefined}>Logout</span>
             </button>
           )}
         </div>
