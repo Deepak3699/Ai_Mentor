@@ -53,6 +53,7 @@ function App() {
   const [page, setPage] = useState("courses");
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [isNotFound, setIsNotFound] = useState(false);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ function App() {
       setPage(pathName);
       setIsNotFound(false);
     } else {
-      setIsNotFound(true); // ✅ 404!
+      setIsNotFound(true);
     }
   }, [location.pathname]);
 
@@ -99,18 +100,36 @@ function App() {
           mobileOpen={mobileNav}
           onMobileClose={() => setMobileNav(false)}
           collapsed={sidebarCollapsed}
-          onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
+          onLogoutClick={() => setLogoutOpen(true)}
         />
 
         <main
-          className={`min-h-screen transition-all duration-300 ${sidebarCollapsed ? "lg:ml-24" : "lg:ml-80"}`}
+          className={`min-h-screen transition-all duration-300 ${
+            sidebarCollapsed ? "lg:ml-20" : "lg:ml-64"
+          }`}
         >
-          <Header title={title} onMenuClick={() => setMobileNav(true)} />
+          <Header
+            title={title}
+            onMenuClick={() => setMobileNav(true)}
+            collapsed={sidebarCollapsed}
+            onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
+            logoutOpen={logoutOpen}
+            onOpenLogout={() => setLogoutOpen(true)}
+            onCloseLogout={() => setLogoutOpen(false)}
+          />
 
-          <section className="p-4 md:p-8">
-            <div className="rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_8px_rgba(26,26,26,0.06)]">
-              {CurrentPage ? <CurrentPage /> : <DashboardPage />}
-            </div>
+          <section
+            className={`p-4 md:p-8 ${
+              page === "dashboard" ? "bg-slate-50 dark:bg-[#121215] min-h-[calc(100vh-4rem)]" : ""
+            }`}
+          >
+            {page === "dashboard" ? (
+              <DashboardPage />
+            ) : (
+              <div className="rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_8px_rgba(26,26,26,0.06)]">
+                {CurrentPage ? <CurrentPage /> : <DashboardPage />}
+              </div>
+            )}
           </section>
         </main>
       </div>

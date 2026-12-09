@@ -16,4 +16,6 @@ export const PAGE_TITLES = {
   payments: "Payments",
   reports: "User Reports",
   discussions: "Discussion Reviews",
+  profile: "Profile",
+  settings: "Settings",
 };
