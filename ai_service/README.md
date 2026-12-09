@@ -148,7 +148,7 @@ The local AI API is available at `http://127.0.0.1:8000`. Interactive FastAPI do
 For direct debugging only, the underlying entry point is `ai_service/backend/graceful_server.py`.
 
 ## Main API routes
-
+For detailed API documentation, see the [AI Service API Reference](../docs/ai-service/API_REFERENCE.md).
 | Method | Route                           | Purpose                                                          |
 | ------ | ------------------------------- | ---------------------------------------------------------------- |
 | `GET`  | `/`                             | Basic service response used for readiness checks                 |
