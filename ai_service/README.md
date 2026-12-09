@@ -159,7 +159,7 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 | `GET`  | `/transcript/{filename}`        | Return a generated transcript                                    |
 | `POST` | `/generate-syllabus`            | Generate a structured course syllabus                            |
 | `POST` | `/generate-flashcards`          | Generate study flashcards from a lesson transcript               |
-| `POST` | `/chunk-text`                 | Preview structure-aware chunks for submitted document text         |
+| `POST` | `/chunk-text`                   | Preview structure-aware chunks for submitted document text       |
 | `GET`  | `/voices`                       | Return available narration voices                                |
 | `GET`  | `/video-stream/{filename}`      | Serve a local generated video when cloud delivery is unavailable |
 | `GET`  | `/transcript-stream/{filename}` | Serve a local transcript file                                    |
