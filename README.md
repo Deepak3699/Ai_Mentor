@@ -337,6 +337,20 @@ Before opening a pull request:
 
 Prettier is pinned in the root package and uses the repository configuration in `.prettierrc.json`. Dependencies, builds, coverage, runtime uploads, environment files, caches, and generated media are excluded through `.prettierignore`.
 
+### Learner journey API test
+
+Run the isolated learner journey test from the repository root:
+
+```bash
+node --test backend/tests/learnerJourney.e2e.test.js
+```
+
+This is an API-level test that sends HTTP requests to an isolated Express server, not browser UI automation. Learner and course data are mocked. No persistent test data or real database transaction is required. Teardown restores mocked model methods and closes the temporary server.
+
+The backend npm test command also discovers and runs this test as part of the full backend test suite.
+
+Quiz submission is not covered because the current backend does not expose a quiz submission endpoint.
+
 ## Continuous integration
 
 GitHub Actions runs on pull requests targeting `main` or `dev`, and on pushes to `main`. The CI workflow includes:
