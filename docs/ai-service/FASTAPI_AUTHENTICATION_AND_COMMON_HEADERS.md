@@ -41,16 +41,16 @@ There is no separate `/health` or `/ready` URL in this service. Instead, `GET /`
 When the service is running properly, it replies with HTTP `200` and:
 
 ```json
-{"message": "AI Lesson Generator Backend Running"}
+{ "message": "AI Lesson Generator Backend Running" }
 ```
 
 ## 5. Common Request Headers
 
-| Header | Requirement | Example Value | Purpose |
-| :--- | :--- | :--- | :--- |
+| Header          | Requirement                                              | Example Value                    | Purpose                                                  |
+| :-------------- | :------------------------------------------------------- | :------------------------------- | :------------------------------------------------------- |
 | `x-service-key` | Required on protected endpoints (`POST /assistant/chat`) | `<your_internal_ai_service_key>` | Authenticates internal requests from the Node.js backend |
-| `Content-Type` | Required on `POST` endpoints sending JSON | `application/json` | Tells the server the request body is JSON |
-| `Accept` | Optional | `application/json` | Tells the server the client expects a JSON response |
+| `Content-Type`  | Required on `POST` endpoints sending JSON                | `application/json`               | Tells the server the request body is JSON                |
+| `Accept`        | Optional                                                 | `application/json`               | Tells the server the client expects a JSON response      |
 
 > **Note on CORS:** In `ai_service/backend/main.py`, `CORSMiddleware` allows all headers (`allow_headers=["*"]`), so custom headers like `x-service-key` are not blocked.
 
@@ -71,10 +71,10 @@ curl "http://127.0.0.1:8000/"
 
 ## 6. Error Responses (Missing, Wrong, or Unconfigured Key)
 
-| Scenario | HTTP Status | Response Body |
-| :--- | :--- | :--- |
-| Missing `x-service-key` header | `401 Unauthorized` | `{"detail": "Invalid service authentication."}` |
-| Wrong or mismatched `x-service-key` header | `401 Unauthorized` | `{"detail": "Invalid service authentication."}` |
+| Scenario                                                        | HTTP Status               | Response Body                                                |
+| :-------------------------------------------------------------- | :------------------------ | :----------------------------------------------------------- |
+| Missing `x-service-key` header                                  | `401 Unauthorized`        | `{"detail": "Invalid service authentication."}`              |
+| Wrong or mismatched `x-service-key` header                      | `401 Unauthorized`        | `{"detail": "Invalid service authentication."}`              |
 | `AI_SERVICE_KEY` not set on the server (`.env` missing the key) | `503 Service Unavailable` | `{"detail": "AI service authentication is not configured."}` |
 
 ## 7. Security Reminder
