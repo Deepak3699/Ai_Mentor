@@ -2,24 +2,18 @@ import AIVideo from "../models/AIVideo.js";
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
-import { generateVideoSchema, explainCodeSchema } from "../schemas/aiSchema.js";
+import { generateVideoSchema, explainCodeSchema, chunkTextSchema } from "../schemas/aiSchema.js";
 import { getCourseAndLessonTitles } from "../controllers/courseController.js";
 import Preferences from "../models/Preference.js";
 import { getVideoQueue } from "../queues/videoQueue.js";
 import { videoGenerationLimiter } from "../middleware/aiRateLimiter.js";
+import { hasCourseEntitlement } from "../utils/courseAccess.js";
 import { Op } from "sequelize";
 import dotenv from "dotenv";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 dotenv.config();
 
 const router = express.Router();
-
-const hasCourseAccess = (user, courseId) => {
-  if (!user) return false;
-  if (user.role === "admin" || user.role === "superadmin") return true;
-  return (user.purchasedCourses || []).some(
-    (course) => Number(course.courseId) === Number(courseId),
-  );
-};
 
 export const tryServeCompletedVideo = async (aiVideo, res) => {
   if (!aiVideo) return false;
@@ -56,7 +50,7 @@ export const tryServeCompletedVideo = async (aiVideo, res) => {
       try {
         const check = await fetch(
           `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(filename)}`,
-          { method: "HEAD" },
+          { method: "HEAD", headers: getAIServiceHeaders() },
         );
 
         if (check.ok) {
@@ -115,7 +109,7 @@ export const serveCachedVideo = async (req, res, next) => {
     const { courseId, lessonId, celebrity } = req.body;
 
     // 🔐 Check purchase
-    if (!hasCourseAccess(req.user, courseId)) {
+    if (!hasCourseEntitlement(req.user, courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -171,7 +165,7 @@ router.post(
     try {
       const { courseId, lessonId, celebrity, voice_id, speech_rate, speech_pitch } = req.body;
 
-      if (!hasCourseAccess(req.user, courseId)) {
+      if (!hasCourseEntitlement(req.user, courseId)) {
         return res.status(403).json({
           success: false,
           error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -367,7 +361,7 @@ router.get("/transcript/:filename", protect, async (req, res) => {
       });
     }
 
-    if (!hasCourseAccess(req.user, cachedVideo.courseId)) {
+    if (!hasCourseEntitlement(req.user, cachedVideo.courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -382,7 +376,7 @@ router.get("/transcript/:filename", protect, async (req, res) => {
     }
 
     const pythonTranscriptUrl = `${process.env.AI_SERVICE_URL}/transcript/${filename}`;
-    const response = await fetch(pythonTranscriptUrl);
+    const response = await fetch(pythonTranscriptUrl, { headers: getAIServiceHeaders() });
 
     if (!response.ok) {
       return res.status(404).json({
@@ -424,7 +418,7 @@ router.get("/status/:jobId", protect, async (req, res) => {
     }
 
     // Enforce course entitlement before returning video status or URLs
-    if (!hasCourseAccess(req.user, videoJob.courseId)) {
+    if (!hasCourseEntitlement(req.user, videoJob.courseId)) {
       return res.status(403).json({
         success: false,
         error: { code: "FORBIDDEN", message: "Course not purchased", details: [] },
@@ -476,7 +470,9 @@ router.get("/status/:jobId", protect, async (req, res) => {
     }
 
     // Poll Python service using the python jobId
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`);
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/status/${videoJob.jobId}`, {
+      headers: getAIServiceHeaders(),
+    });
 
     if (!response.ok) {
       return res.json({ status: "processing" });
@@ -595,7 +591,7 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
     // Python service expects <pythonJobId>.mp4
     const pythonFilename = `${video.jobId}.mp4`;
     const pythonVideoUrl = `${process.env.AI_SERVICE_URL}/video-stream/${encodeURIComponent(pythonFilename)}`;
-    const requestHeaders = {};
+    const requestHeaders = { ...getAIServiceHeaders() };
     if (req.headers.range) {
       requestHeaders.Range = req.headers.range;
     }
@@ -638,12 +634,50 @@ router.get("/video/:courseId/:filename", protect, async (req, res) => {
   }
 });
 
+router.post("/chunk-text", protect, validate(chunkTextSchema), async (req, res) => {
+  const serviceUrl = process.env.AI_SERVICE_URL;
+  const serviceKey = process.env.AI_SERVICE_KEY;
+
+  if (!serviceUrl || !serviceKey) {
+    return res.status(503).json({
+      message: "Text chunking service is not configured",
+    });
+  }
+
+  try {
+    const response = await fetch(`${serviceUrl.replace(/\/+$/, "")}/chunk-text`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-service-key": serviceKey,
+      },
+      body: JSON.stringify(req.body),
+      signal: AbortSignal.timeout(20000),
+    });
+
+    if (!response.ok) {
+      return res.status(response.status === 413 ? 413 : 502).json({
+        message: "Text chunking service failed to process the document",
+      });
+    }
+
+    return res.json(await response.json());
+  } catch (error) {
+    console.error("AI text chunking error:", error.message);
+
+    return res.status(502).json({
+      message: "Unable to chunk this document right now",
+    });
+  }
+});
+
 router.post("/explain-code", protect, validate(explainCodeSchema), async (req, res) => {
   try {
     const response = await fetch(`${process.env.AI_SERVICE_URL}/explain-code`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...getAIServiceHeaders(),
       },
       body: JSON.stringify(req.body),
       signal: AbortSignal.timeout(60000),
@@ -651,7 +685,7 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("AI code explanation failed:", errorText);
+      console.error("AI code explanation service returned an error.");
 
       return res.status(502).json({
         message: "AI code explanation service failed",
@@ -661,7 +695,7 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
     const data = await response.json();
     return res.json(data);
   } catch (error) {
-    console.error("AI code explanation error:", error);
+    console.error("AI code explanation request failed.");
 
     return res.status(500).json({
       message: "Unable to explain or debug code right now",
@@ -673,12 +707,14 @@ router.post("/explain-code", protect, validate(explainCodeSchema), async (req, r
 // ----------------------------------------------------
 router.get("/voices", protect, async (req, res) => {
   try {
-    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`);
+    const response = await fetch(`${process.env.AI_SERVICE_URL}/voices`, {
+      headers: getAIServiceHeaders(),
+    });
     if (!response.ok) throw new Error("Failed to fetch voices");
     const data = await response.json();
     res.json(data);
   } catch (error) {
-    console.error("❌ Voices Proxy Error:", error.message);
+    console.error("Voices proxy request failed.");
     res.status(500).json({ error: "Failed to fetch voices" });
   }
 });

@@ -540,6 +540,51 @@ export default function Learning() {
     };
   }, [videoRef]);
 
+  // Record study time: count only while the video is playing, send in batches.
+  const pendingStudyMsRef = useRef(0);
+
+  const flushStudyTime = useCallback((minSeconds) => {
+    if (pendingStudyMsRef.current / 1000 < minSeconds) return;
+    const hours = Math.round((pendingStudyMsRef.current / 3600000) * 10000) / 10000;
+    pendingStudyMsRef.current = 0;
+    if (!(hours > 0)) return;
+
+    const send = async () => {
+      try {
+        await fetch("/api/analytics/study-session", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+          body: JSON.stringify({ hours, date: new Date().toISOString() }),
+        });
+      } catch {
+        // Recording must never interrupt playback.
+      }
+    };
+    void send();
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    let startedAt = Date.now();
+    const collect = () => {
+      const now = Date.now();
+      pendingStudyMsRef.current += now - startedAt;
+      startedAt = now;
+    };
+    const id = setInterval(() => {
+      collect();
+      flushStudyTime(300); // send once 5 minutes have built up
+    }, 30000);
+    return () => {
+      clearInterval(id);
+      collect();
+      flushStudyTime(60); // on pause / leaving, send if at least 1 minute is pending
+    };
+  }, [isPlaying, flushStudyTime]);
+
   // ─── Derived values (needed before functions) ───
   const { modules, currentLesson } = learningData || {};
   const allLessons = (modules || []).flatMap((module) => module.lessons || []);
