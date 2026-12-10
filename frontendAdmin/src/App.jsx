@@ -54,6 +54,29 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isNotFound, setIsNotFound] = useState(false);
+  const [isFormDirty, setIsFormDirty] = useState(false);
+
+  const confirmNavigation = () => {
+    if (!isFormDirty) return true;
+
+    return window.confirm(
+      "You have unsaved changes. Are you sure you want to leave this page?"
+    );
+  };
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (!isFormDirty) return;
+
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isFormDirty]);
 
   useEffect(() => {
     const pathName = location.pathname.replace("/", "");
@@ -100,16 +123,25 @@ function App() {
           onMobileClose={() => setMobileNav(false)}
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
+          confirmNavigation={confirmNavigation}
         />
 
         <main
           className={`min-h-screen transition-all duration-300 ${sidebarCollapsed ? "lg:ml-24" : "lg:ml-80"}`}
         >
-          <Header title={title} onMenuClick={() => setMobileNav(true)} />
+          <Header
+            title={title}
+            onMenuClick={() => setMobileNav(true)}
+            confirmNavigation={confirmNavigation}
+          />
 
           <section className="p-4 md:p-8">
             <div className="rounded-2xl bg-card border border-border overflow-hidden shadow-[0_2px_8px_rgba(26,26,26,0.06)]">
-              {CurrentPage ? <CurrentPage /> : <DashboardPage />}
+              {CurrentPage ? (
+                <CurrentPage setIsFormDirty={setIsFormDirty} />
+              ) : (
+                <DashboardPage />
+              )}
             </div>
           </section>
         </main>

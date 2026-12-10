@@ -4,7 +4,13 @@ import { useNavigate } from "react-router-dom";
 import Themetoggle from "../components/common/ThemeToggle";
 import { callApi } from "../utils/api";
 
-const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
+const Header = ({
+  title,
+  onMenuClick,
+  searchQuery = "",
+  onSearchChange,
+  confirmNavigation = () => true,
+}) => {
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -123,6 +129,7 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
   };
 
   const confirmLogout = () => {
+    if (!confirmNavigation()) return;
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     setShowLogoutConfirm(false);
@@ -301,6 +308,8 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
                   <div className="p-3 text-left">
                     <button
                       onClick={() => {
+                        if (!confirmNavigation()) return;
+
                         navigate("/profile");
                         setDropdownOpen(false);
                       }}
@@ -311,6 +320,8 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
                     </button>
                     <button
                       onClick={() => {
+                        if (!confirmNavigation()) return;
+
                         navigate("/settings");
                         setDropdownOpen(false);
                       }}

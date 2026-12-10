@@ -169,7 +169,7 @@ function FilterChip({ label, onRemove }) {
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
-function CoursesPage() {
+function CoursesPage({ setIsFormDirty }) {
   const { showToast } = useToast();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -181,6 +181,8 @@ function CoursesPage() {
     priceValue: "",
     currency: "INR",
   });
+  const [formErrors, setFormErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState({
@@ -370,27 +372,42 @@ function CoursesPage() {
   };
   // ── Add course ────────────────────────────────────────────────────────────
   const handleAddCourse = async (e) => {
-    e.preventDefault();
-    try {
-      setSubmitting(true);
-      await callApi("/admin/courses", {
-        method: "POST",
-        body: JSON.stringify(newCourse),
-      });
-      setShowAddModal(false);
-      setNewCourse({
-        title: "",
-        category: "",
-        priceValue: "",
-        currency: "INR",
-      });
-      fetchCourses();
-    } catch (err) {
-      showToast("Failed to add course: " + err.message, "error");
-    } finally {
-      setSubmitting(false);
+  e.preventDefault();
+
+  setFormErrors({});
+  setFormError("");
+
+  try {
+    setSubmitting(true);
+
+    await callApi("/admin/courses", {
+      method: "POST",
+      body: JSON.stringify(newCourse),
+    });
+    setIsFormDirty(false);
+    setShowAddModal(false);
+    setNewCourse({
+      title: "",
+      category: "",
+      priceValue: "",
+      currency: "INR",
+    });
+    setFormErrors({});
+    setFormError("");
+    fetchCourses();
+  } catch (err) {
+    const serverErrors = err.data?.errors;
+
+    if (serverErrors && typeof serverErrors === "object") {
+      setFormErrors(serverErrors);
     }
-  };
+
+    setFormError(err.message || "Failed to add course");
+    showToast("Failed to add course: " + err.message, "error");
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   // Ref always holds the latest courses — prevents stale closures in callbacks
   const coursesRef = useRef(courses);
@@ -606,7 +623,10 @@ function CoursesPage() {
 
           <button
             type="button"
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {
+              setIsFormDirty(false);
+              setShowAddModal(true);
+            }}
             className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl bg-teal-500 text-white hover:bg-teal-600 transition-colors flex items-center gap-2 font-semibold text-sm shadow-lg shadow-teal-500/20"
           >
             <Plus className="w-4 h-4" />
@@ -870,52 +890,116 @@ function CoursesPage() {
                 Add New Course
               </h3>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setIsFormDirty(false);
+                  setShowAddModal(false);
+                  setNewCourse({
+                    title: "",
+                    category: "",
+                    priceValue: "",
+                    currency: "INR",
+                  });
+                  setFormErrors({});
+                  setFormError("");
+                }}
                 className="w-9 h-9 rounded-xl border border-border flex items-center justify-center hover:bg-red-500 hover:text-white transition-all"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAddCourse} className="p-5 sm:p-8 space-y-5">
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600"
+                >
+                  {formError}
+                </div>
+              )}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted ml-1">
+                <label
+                  htmlFor="course-title"
+                  className="text-[10px] font-black uppercase tracking-widest text-muted ml-1"
+                >
                   Course Title
                 </label>
                 <input
+                  id="course-title"
                   type="text"
                   required
+                  aria-invalid={!!formErrors.title}
+                  aria-describedby={formErrors.title ? "course-title-error" : undefined}
                   className="w-full h-12 px-5 rounded-2xl bg-canvas border border-border focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all font-medium text-main"
                   placeholder="e.g. Advanced React Architecture"
                   value={newCourse.title}
-                  onChange={(e) => setNewCourse({ ...newCourse, title: e.target.value })}
+                  onChange={(e) => {
+                    setIsFormDirty(true);
+                    setNewCourse({ ...newCourse, title: e.target.value });
+                    setFormErrors((prev) => ({ ...prev, title: undefined }));
+                  }}
                 />
+                {formErrors.title && (
+                  <p id="course-title-error" className="text-sm text-red-500" role="alert">
+                    {formErrors.title}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted ml-1">
+                <label
+                  htmlFor="course-category"
+                  className="text-[10px] font-black uppercase tracking-widest text-muted ml-1"
+                >
                   Category
                 </label>
                 <input
+                  id="course-category"
                   type="text"
                   required
+                  aria-invalid={!!formErrors.category}
+                  aria-describedby={formErrors.category ? "course-category-error" : undefined}
                   className="w-full h-12 px-5 rounded-2xl bg-canvas border border-border focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all font-medium text-main"
                   placeholder="e.g. Web Development"
                   value={newCourse.category}
-                  onChange={(e) => setNewCourse({ ...newCourse, category: e.target.value })}
+                  onChange={(e) => {
+                    setIsFormDirty(true);
+                    setNewCourse({ ...newCourse, category: e.target.value });
+                    setFormErrors((prev) => ({ ...prev, category: undefined }));
+                  }}
                 />
+                {formErrors.category && (
+                  <p id="course-category-error" className="text-sm text-red-500" role="alert">
+                    {formErrors.category}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-muted ml-1">
+                  <label
+                    htmlFor="course-price"
+                    className="text-[10px] font-black uppercase tracking-widest text-muted ml-1"
+                  >
                     Price
                   </label>
                   <input
+                    id="course-price"
                     type="number"
                     required
+                    aria-invalid={!!formErrors.priceValue}
+                    aria-describedby={formErrors.priceValue ? "course-price-error" : undefined}
                     className="w-full h-12 px-5 rounded-2xl bg-canvas border border-border focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all font-bold text-main"
                     placeholder="0"
                     value={newCourse.priceValue}
-                    onChange={(e) => setNewCourse({ ...newCourse, priceValue: e.target.value })}
+                    onChange={(e) => {
+                      setIsFormDirty(true);
+                      setNewCourse({ ...newCourse, priceValue: e.target.value });
+                      setFormErrors((prev) => ({ ...prev, priceValue: undefined }));
+                    }}
                   />
+                  {formErrors.priceValue && (
+                     <p id="course-price-error" className="text-sm text-red-500" role="alert">
+                        {formErrors.priceValue}
+                      </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest text-muted ml-1">
@@ -924,7 +1008,10 @@ function CoursesPage() {
                   <select
                     className="w-full h-12 px-5 rounded-2xl bg-canvas border border-border focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 outline-none transition-all font-bold text-main appearance-none"
                     value={newCourse.currency}
-                    onChange={(e) => setNewCourse({ ...newCourse, currency: e.target.value })}
+                    onChange={(e) => {
+                      setIsFormDirty(true);
+                      setNewCourse({ ...newCourse, currency: e.target.value });
+                    }}
                   >
                     <option value="INR">INR</option>
                     <option value="USD">USD</option>
@@ -935,7 +1022,18 @@ function CoursesPage() {
               <div className="pt-2 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setIsFormDirty(false);
+                    setShowAddModal(false);
+                    setNewCourse({
+                      title: "",
+                      category: "",
+                      priceValue: "",
+                      currency: "INR",
+                    });
+                    setFormErrors({});
+                    setFormError("");
+                  }}
                   className="flex-1 h-12 rounded-2xl border border-border font-bold uppercase tracking-widest text-[11px] hover:bg-canvas-alt transition-all"
                 >
                   Cancel
