@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import API_BASE_URL from "../lib/api";
 import { getErrorMessage } from "../lib/errorHandling.js";
+import { Helmet } from "react-helmet-async";
 const Success = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -54,10 +55,19 @@ const Success = () => {
     }
   }, [courseId, courseTitle, navigate]);
   return (
-    <div className="min-h-screen flex items-center justify-center flex-col gap-4">
-      <h1 className="text-xl font-bold text-green-600">Payment Successful 🎉</h1>
-      <p className="text-gray-500">Enrolling you into the course...</p>
-    </div>
+    <>
+      <Helmet>
+        <title>Success | UptoSkills</title>
+        <meta
+          name="description"
+          content="Your action has been completed successfully on UptoSkills."
+        />
+      </Helmet>
+      <div className="min-h-screen flex items-center justify-center flex-col gap-4">
+        <h1 className="text-xl font-bold text-green-600">Payment Successful 🎉</h1>
+        <p className="text-gray-500">Enrolling you into the course...</p>
+      </div>
+    </>
   );
 };
 export default Success;

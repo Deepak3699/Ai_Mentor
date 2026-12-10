@@ -7,6 +7,7 @@ import LoadingSpinner from "../components/common/LoadingSpinner";
 import { Eye, EyeOff, Check, X, Camera, User as UserIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { getErrorMessage } from "../lib/errorHandling.js";
+import { Helmet } from "react-helmet-async";
 
 /* ─── Reusable form input (consistent with Login/Signup) ─── */
 const FormInput = ({ label, type, placeholder, value, onChange, required = true }) => (
@@ -226,181 +227,192 @@ const CompleteProfilePage = () => {
   };
 
   return (
-    <AuthLayout
-      title="Complete Your Profile"
-      subtitle={
-        isGoogleUser
-          ? "Set up your account details to get started."
-          : "Add a few more details to personalize your experience."
-      }
-    >
-      <form onSubmit={handleSubmit} className="space-y-3">
-        {/* ─── Dynamic Field: Profile Picture ─── */}
-        {showAvatarField && (
-          <div className="flex flex-col items-center mb-2">
-            <label htmlFor="avatar-upload" className="relative cursor-pointer group">
-              <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center bg-gray-100 dark:bg-slate-800 transition-all group-hover:border-[#00BEA5] group-hover:shadow-lg group-hover:shadow-teal-500/20">
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="Avatar preview"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      // Only use DiceBear fallback for Google users
-                      if (isGoogleUser || user?.googleId || user?.isGoogleUser) {
-                        const seed = encodeURIComponent(
-                          `${firstName || user?.firstName || ""} ${lastName || user?.lastName || ""}`.trim() ||
-                            user?.name ||
-                            "User",
-                        );
-                        e.target.src = `https://api.dicebear.com/8.x/initials/svg?seed=${seed}`;
-                      } else {
-                        // For email users, clear the broken preview so the generic icon shows
-                        setAvatarPreview(null);
-                      }
-                    }}
-                  />
-                ) : (
-                  <UserIcon className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+    <>
+      <Helmet>
+        <title>Complete Your Profile | UptoSkills</title>
+        <meta
+          name="description"
+          content="Complete your profile details to get started with UptoSkills."
+        />
+      </Helmet>
+      <AuthLayout
+        title="Complete Your Profile"
+        subtitle={
+          isGoogleUser
+            ? "Set up your account details to get started."
+            : "Add a few more details to personalize your experience."
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {/* ─── Dynamic Field: Profile Picture ─── */}
+          {showAvatarField && (
+            <div className="flex flex-col items-center mb-2">
+              <label htmlFor="avatar-upload" className="relative cursor-pointer group">
+                <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-gray-300 dark:border-gray-600 flex items-center justify-center bg-gray-100 dark:bg-slate-800 transition-all group-hover:border-[#00BEA5] group-hover:shadow-lg group-hover:shadow-teal-500/20">
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        // Only use DiceBear fallback for Google users
+                        if (isGoogleUser || user?.googleId || user?.isGoogleUser) {
+                          const seed = encodeURIComponent(
+                            `${firstName || user?.firstName || ""} ${lastName || user?.lastName || ""}`.trim() ||
+                              user?.name ||
+                              "User",
+                          );
+                          e.target.src = `https://api.dicebear.com/8.x/initials/svg?seed=${seed}`;
+                        } else {
+                          // For email users, clear the broken preview so the generic icon shows
+                          setAvatarPreview(null);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <UserIcon className="w-8 h-8 text-gray-400 dark:text-gray-500" />
+                  )}
+                </div>
+                {/* Camera overlay */}
+                <div className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-gradient-to-r from-[#2186df] to-[#02ffbb] flex items-center justify-center shadow-md border-2 border-white dark:border-[#0f172a] group-hover:scale-110 transition-transform">
+                  <Camera className="w-3.5 h-3.5 text-white" />
+                </div>
+              </label>
+              <input
+                id="avatar-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+              <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
+                Click to upload photo
+              </p>
+              {errors.avatar && <p className="text-[10px] text-red-500 mt-0.5">{errors.avatar}</p>}
+            </div>
+          )}
+
+          {/* ─── Dynamic Field: First & Last Name ─── */}
+          {showNameFields && (
+            <div className="grid grid-cols-2 gap-3 mb-3">
+              <div>
+                <FormInput
+                  label="First Name"
+                  type="text"
+                  placeholder="John"
+                  value={firstName}
+                  onChange={(e) => {
+                    setFirstName(e.target.value);
+                    setErrors((prev) => ({ ...prev, firstName: null }));
+                  }}
+                />
+                {errors.firstName && (
+                  <p className="text-[10px] text-red-500 -mt-2 mb-2">{errors.firstName}</p>
                 )}
               </div>
-              {/* Camera overlay */}
-              <div className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-gradient-to-r from-[#2186df] to-[#02ffbb] flex items-center justify-center shadow-md border-2 border-white dark:border-[#0f172a] group-hover:scale-110 transition-transform">
-                <Camera className="w-3.5 h-3.5 text-white" />
+              <div>
+                <FormInput
+                  label="Last Name"
+                  type="text"
+                  placeholder="Doe"
+                  value={lastName}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    setErrors((prev) => ({ ...prev, lastName: null }));
+                  }}
+                />
+                {errors.lastName && (
+                  <p className="text-[10px] text-red-500 -mt-2 mb-2">{errors.lastName}</p>
+                )}
               </div>
-            </label>
-            <input
-              id="avatar-upload"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              onChange={handleAvatarChange}
-              className="hidden"
-            />
-            <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1.5">
-              Click to upload photo
-            </p>
-            {errors.avatar && <p className="text-[10px] text-red-500 mt-0.5">{errors.avatar}</p>}
-          </div>
-        )}
+            </div>
+          )}
 
-        {/* ─── Dynamic Field: First & Last Name ─── */}
-        {showNameFields && (
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <FormInput
-                label="First Name"
-                type="text"
-                placeholder="John"
-                value={firstName}
-                onChange={(e) => {
-                  setFirstName(e.target.value);
-                  setErrors((prev) => ({ ...prev, firstName: null }));
-                }}
-              />
-              {errors.firstName && (
-                <p className="text-[10px] text-red-500 -mt-2 mb-2">{errors.firstName}</p>
+          {/* ─── Dynamic Field: Password ─── */}
+          {showPasswordField && (
+            <div className="mb-3 relative">
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Create a Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  className="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BEA5] focus:border-transparent transition-all dark:bg-[#0f172a] dark:border-gray-700 dark:text-white dark:placeholder-gray-500"
+                  placeholder="••••••••••"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setErrors((prev) => ({ ...prev, password: null }));
+                  }}
+                  minLength={8}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+
+              {/* Password checklist */}
+              <div className="mt-2 grid grid-cols-2 gap-1">
+                <ValidationItem label="8+ Characters" met={passwordRequirements.length} />
+                <ValidationItem label="Uppercase" met={passwordRequirements.capital} />
+                <ValidationItem label="Lowercase" met={passwordRequirements.lower} />
+                <ValidationItem label="Number" met={passwordRequirements.number} />
+                <ValidationItem label="Symbol" met={passwordRequirements.symbol} />
+              </div>
+              {errors.password && (
+                <p className="text-[10px] text-red-500 mt-1">{errors.password}</p>
               )}
             </div>
-            <div>
-              <FormInput
-                label="Last Name"
-                type="text"
-                placeholder="Doe"
-                value={lastName}
-                onChange={(e) => {
-                  setLastName(e.target.value);
-                  setErrors((prev) => ({ ...prev, lastName: null }));
-                }}
-              />
-              {errors.lastName && (
-                <p className="text-[10px] text-red-500 -mt-2 mb-2">{errors.lastName}</p>
-              )}
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* ─── Dynamic Field: Password ─── */}
-        {showPasswordField && (
-          <div className="mb-3 relative">
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Create a Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPassword ? "text" : "password"}
-                className="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BEA5] focus:border-transparent transition-all dark:bg-[#0f172a] dark:border-gray-700 dark:text-white dark:placeholder-gray-500"
-                placeholder="••••••••••"
-                value={password}
+          {/* ─── Dynamic Field: Bio ─── */}
+          {showBioField && (
+            <div className="mb-3">
+              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                Tell us about yourself
+              </label>
+              <textarea
+                className="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BEA5] focus:border-transparent transition-all resize-none dark:bg-[#0f172a] dark:border-gray-700 dark:text-white dark:placeholder-gray-500"
+                placeholder="I'm a student passionate about AI and machine learning..."
+                rows={3}
+                maxLength={500}
+                value={bio}
                 onChange={(e) => {
-                  setPassword(e.target.value);
-                  setErrors((prev) => ({ ...prev, password: null }));
+                  setBio(e.target.value);
+                  setErrors((prev) => ({ ...prev, bio: null }));
                 }}
-                minLength={8}
                 required
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <div className="flex justify-between mt-0.5">
+                {errors.bio ? <p className="text-[10px] text-red-500">{errors.bio}</p> : <span />}
+                <span className="text-[10px] text-gray-400">{bio.length}/500</span>
+              </div>
             </div>
-
-            {/* Password checklist */}
-            <div className="mt-2 grid grid-cols-2 gap-1">
-              <ValidationItem label="8+ Characters" met={passwordRequirements.length} />
-              <ValidationItem label="Uppercase" met={passwordRequirements.capital} />
-              <ValidationItem label="Lowercase" met={passwordRequirements.lower} />
-              <ValidationItem label="Number" met={passwordRequirements.number} />
-              <ValidationItem label="Symbol" met={passwordRequirements.symbol} />
-            </div>
-            {errors.password && <p className="text-[10px] text-red-500 mt-1">{errors.password}</p>}
-          </div>
-        )}
-
-        {/* ─── Dynamic Field: Bio ─── */}
-        {showBioField && (
-          <div className="mb-3">
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Tell us about yourself
-            </label>
-            <textarea
-              className="w-full px-3 py-2 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BEA5] focus:border-transparent transition-all resize-none dark:bg-[#0f172a] dark:border-gray-700 dark:text-white dark:placeholder-gray-500"
-              placeholder="I'm a student passionate about AI and machine learning..."
-              rows={3}
-              maxLength={500}
-              value={bio}
-              onChange={(e) => {
-                setBio(e.target.value);
-                setErrors((prev) => ({ ...prev, bio: null }));
-              }}
-              required
-            />
-            <div className="flex justify-between mt-0.5">
-              {errors.bio ? <p className="text-[10px] text-red-500">{errors.bio}</p> : <span />}
-              <span className="text-[10px] text-gray-400">{bio.length}/500</span>
-            </div>
-          </div>
-        )}
-
-        {/* ─── Submit button ─── */}
-        <button
-          type="submit"
-          className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#2186df] to-[#02ffbb] text-white font-bold text-base shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed"
-          disabled={loading || (showPasswordField && !isPasswordValid)}
-        >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <LoadingSpinner variant="compact" light label="Completing profile" />
-              Saving...
-            </span>
-          ) : (
-            "Complete Profile"
           )}
-        </button>
-      </form>
-    </AuthLayout>
+
+          {/* ─── Submit button ─── */}
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-lg bg-gradient-to-r from-[#2186df] to-[#02ffbb] text-white font-bold text-base shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed"
+            disabled={loading || (showPasswordField && !isPasswordValid)}
+          >
+            {loading ? (
+              <span className="flex items-center justify-center gap-2">
+                <LoadingSpinner variant="compact" light label="Completing profile" />
+                Saving...
+              </span>
+            ) : (
+              "Complete Profile"
+            )}
+          </button>
+        </form>
+      </AuthLayout>
+    </>
   );
 };
 
