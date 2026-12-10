@@ -39,7 +39,6 @@ import "./models/Report.js";
 import "./models/modelAssociations.js";
 import "./models/Contactmessage.js";
 
-
 import { validateEnv } from "./env-validator.js";
 import { securityHeaders } from "./config/securityHeaders.js";
 import requestContext from "./middleware/requestContext.js";
