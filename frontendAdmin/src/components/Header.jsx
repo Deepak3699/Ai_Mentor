@@ -1,11 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, LogOut, Menu, Search, Settings, ShieldCheck, User, X } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Menu,
+  Search,
+  Settings,
+  ShieldCheck,
+  User,
+  X,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Themetoggle from "../components/common/ThemeToggle";
 import { callApi } from "../utils/api";
 
-const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
+const QUICK_JUMP_PAGES = [
+  { label: "Dashboard", path: "/dashboard" },
+  { label: "Courses", path: "/courses" },
+  { label: "Users", path: "/users" },
+  { label: "Enrollments", path: "/enrollments" },
+  { label: "Payments", path: "/payments" },
+  { label: "Reports", path: "/reports" },
+
+  { label: "Discussion Reviews", path: "/discussions" },
+];
+
+const Header = ({
+  onMenuClick,
+  onToggleSidebar,
+  sidebarCollapsed,
+  searchQuery = "",
+  onSearchChange,
+}) => {
   const navigate = useNavigate();
+  const [showQuickJump, setShowQuickJump] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -15,6 +45,7 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
   const [internalSearchQuery, setInternalSearchQuery] = useState("");
   const dropdownRef = useRef(null);
   const notificationRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const user = useMemo(() => {
     try {
@@ -88,6 +119,20 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
     const timer = setInterval(fetchNotifications, 60000);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    const handleSearchShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleSearchShortcut);
+
+    return () => {
+      document.removeEventListener("keydown", handleSearchShortcut);
+    };
+  }, []);
 
   const markAllRead = async () => {
     try {
@@ -133,7 +178,7 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
   return (
     <>
       <header className="bg-card/80 backdrop-blur-xl border-b border-border/50 px-6 py-4 sticky top-0 z-50">
-        <div className="flex items-center justify-between max-w-400 mx-auto">
+        <div className="flex flex-wrap items-center justify-between max-w-400 mx-auto">
           <div className="flex items-center space-x-4">
             <button
               className="lg:hidden p-2 rounded-xl bg-card border border-border hover:bg-canvas-alt transition-all"
@@ -142,30 +187,64 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
             >
               <Menu className="w-5 h-5 text-muted" />
             </button>
-
-            <div className="hidden lg:block min-w-[120px]">
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight capitalize">{title}</h1>
-            </div>
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden lg:flex w-9 h-9 rounded-full border border-slate-800 bg-slate-900/80 hover:bg-slate-800 items-center justify-center transition-all"
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight className="w-5 h-5 text-white" />
+              ) : (
+                <ChevronLeft className="w-5 h-5 text-white" />
+              )}
+            </button>
           </div>
 
-          <div className="flex-1 max-w-md mx-8 hidden md:block">
+          <div className="relative order-3 basis-full max-w-none mx-0 mt-3 md:order-none md:basis-auto md:flex-1 md:max-w-md md:mx-8 md:mt-0">
             <div className="relative group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted group-focus-within:text-teal-500 transition-colors w-4 h-4" />
               <input
                 type="text"
-                placeholder="Search..."
+                ref={searchInputRef}
+                placeholder="Search users, courses, or anything..."
+                title="Search users, courses, or anything... (Ctrl+K)"
                 value={effectiveSearchQuery}
                 onChange={(event) => {
                   const value = event.target.value;
+                  setShowQuickJump(value.trim().length > 0);
                   if (typeof onSearchChange === "function") {
                     onSearchChange(value);
                     return;
                   }
                   setInternalSearchQuery(value);
                 }}
-                className="w-full pl-12 pr-4 py-2.5 bg-canvas border border-border rounded-2xl text-sm focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all outline-none"
+                className="w-full pl-12 pr-16 py-2.5 bg-canvas border border-border rounded-2xl text-sm focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all outline-none"
               />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted border border-border rounded-md px-2 py-1 pointer-events-none">
+                Ctrl K
+              </span>
             </div>
+            {showQuickJump && effectiveSearchQuery.trim() && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-lg z-[120] overflow-hidden">
+                {QUICK_JUMP_PAGES.filter((item) =>
+                  item.label.toLowerCase().includes(effectiveSearchQuery.trim().toLowerCase()),
+                ).map((item) => (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => {
+                      navigate(item.path);
+                      setShowQuickJump(false);
+                      setInternalSearchQuery("");
+                    }}
+                    className="w-full text-left px-4 py-3 text-sm hover:bg-canvas-alt transition-colors"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center space-x-5">
@@ -176,7 +255,7 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
               >
                 <Bell className="w-5 h-5 text-muted group-hover:rotate-12 transition-transform" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-orange-500 rounded-full border-2 border-card flex items-center justify-center text-[10px] font-black text-white">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-red-500 rounded-full border-2 border-card flex items-center justify-center text-[10px] font-black text-white">
                     {unreadCount}
                   </span>
                 )}
@@ -264,15 +343,11 @@ const Header = ({ title, onMenuClick, searchQuery = "", onSearchChange }) => {
                 className="flex items-center space-x-3 p-1 pr-3 rounded-2xl hover:bg-canvas-alt transition-all border border-transparent hover:border-border group"
                 type="button"
               >
-                <div className="relative">
-                  <img
-                    src={avatarUrl}
-                    className="w-9 h-9 rounded-xl shadow-md border border-border/50 group-hover:border-teal-500 transition-all object-cover"
-                    alt="Avatar"
-                  />
-                  <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border-2 border-card rounded-full" />
+                <div className="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center text-white text-sm font-black">
+                  SA
                 </div>
-                <span className="text-sm font-bold text-main hidden lg:block">{displayName}</span>
+                <span className="text-sm font-bold text-main hidden lg:block">Super Admin</span>
+                <ChevronDown className="w-4 h-4 text-muted transition-transform" />
               </button>
 
               {dropdownOpen && (
