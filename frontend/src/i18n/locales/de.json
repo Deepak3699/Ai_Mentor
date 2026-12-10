@@ -351,6 +351,14 @@
       "empty": "Schließe einen Kurs ab oder lerne 3 Tage hintereinander, um deinen ersten Erfolg zu erzielen."
     },
     "hours_unit": "Std.",
+    "weekly_study_time_title": "Wöchentliche Lernzeit",
+    "weekly_study_time_subtitle": "Stunden, die Sie diese Woche an jedem Tag gelernt haben",
+    "weekly_study_time_hours_value": "{{value}} Stunden",
+    "weekly_study_time_aria": "Wöchentliche Lernzeit: insgesamt {{total}} Stunden, am meisten am {{day}}",
+    "weekly_study_time_col_day": "Tag",
+    "weekly_study_time_col_hours": "Stunden",
+    "weekly_study_time_empty_title": "Diese Woche wurde keine Lernzeit erfasst",
+    "weekly_study_time_empty_hint": "Ihre Lernstunden erscheinen hier, sobald Sie mit dem Lernen beginnen.",
     "this_week": "diese Woche",
     "completion_breakdown": {
       "title": "Abschlussübersicht",
