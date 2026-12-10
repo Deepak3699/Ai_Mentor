@@ -11,6 +11,7 @@ import { getErrorMessage } from "../lib/errorHandling.js";
 import { loadRazorpayScript } from "../lib/loadRazorPay";
 import CourseFeedback from "../components/common/CourseFeedback";
 import LoadingSpinner from "../components/common/LoadingSpinner";
+import CourseLearningOutcomes from "../components/CourseLearningOutcomes";
 /* safe getter */
 function safeGet(obj, path, fallback = undefined) {
   if (!obj || !path) return fallback;
@@ -480,15 +481,14 @@ export default function CoursePreview() {
     safeGet(courseMeta, "priceValue", null) ? `₹${safeGet(courseMeta, "priceValue")}` : "₹0",
   );
   const priceOriginal = safeGet(courseMeta, "priceOriginal", safeGet(courseMeta, "price", "7000"));
-  const whatYouWillLearn = Array.isArray(safeGet(courseMeta, "whatYouWillLearn", null))
-    ? safeGet(courseMeta, "whatYouWillLearn", [])
-    : Array.isArray(safeGet(learningData, "course.keyTakeaways", null))
-      ? safeGet(learningData, "course.keyTakeaways", [])
-      : [
-          "Understand core concepts and practical workflows",
-          "Build real-world projects and examples",
-          "Apply industry tools and best practices",
-        ];
+  const courseGoals = safeGet(courseMeta, "whatYouWillLearn", []);
+  const learningGoals = safeGet(learningData, "course.keyTakeaways", []);
+  const whatYouWillLearn =
+    Array.isArray(courseGoals) && courseGoals.length > 0
+      ? courseGoals
+      : Array.isArray(learningGoals)
+        ? learningGoals
+        : [];
   const modules = Array.isArray(safeGet(learningData, "modules", null))
     ? safeGet(learningData, "modules", [])
     : Array.isArray(safeGet(courseMeta, "modules", null))
@@ -501,9 +501,12 @@ export default function CoursePreview() {
         { text: "Access on mobile and desktop" },
         { text: "Certificate of completion" },
       ];
-  const isPurchased =
-    Array.isArray(user?.purchasedCourses) &&
-    user.purchasedCourses.some((c) => Number(c.courseId) === Number(courseId));
+  const purchasedCourse = Array.isArray(user?.purchasedCourses)
+    ? user.purchasedCourses.find((c) => Number(c.courseId) === Number(courseId))
+    : null;
+  const isPurchased = Boolean(purchasedCourse);
+  const openLesson = (lessonId) =>
+    navigate(`/learning/${courseId}`, { state: { lessonId } });
   return (
     <div className="min-h-screen bg-canvas text-main">
       <Helmet>
@@ -575,25 +578,12 @@ export default function CoursePreview() {
                     <div className="text-xs text-muted">Total content</div>
                   </div>
                 </div>
-                <div className="bg-card rounded-xl p-6 border border-border mt-6 shadow-[0_8px_24px_rgba(15,23,42,0.03)]">
-                  <h3 className="text-lg font-semibold mb-4">What you'll learn</h3>
-                  <div className="grid sm:grid-cols-2 gap-3 text-sm text-muted">
-                    {whatYouWillLearn.map((w, i) => (
-                      <div key={i} className="flex items-start gap-3">
-                        <svg className="w-5 h-5 mt-1 flex-shrink-0" viewBox="0 0 24 24" fill="none">
-                          <path
-                            d="M5 13l4 4L19 7"
-                            stroke="#10B981"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        <div>{typeof w === "string" ? w : w.text || JSON.stringify(w)}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <CourseLearningOutcomes
+                  goals={whatYouWillLearn}
+                  modules={modules}
+                  completedLessons={purchasedCourse?.progress?.completedLessons}
+                  onOpenLesson={isPurchased ? openLesson : undefined}
+                />
                 {/* Curriculum */}
                 <div className="mt-6">
                   <div className="flex items-center justify-between mb-3">
@@ -617,7 +607,11 @@ export default function CoursePreview() {
                           : [];
                         const isOpen = !!openModules[id];
                         return (
-                          <div key={id} className="bg-card rounded-md border border-border p-4">
+                          <div
+                            key={id}
+                            id={`course-module-${idx}`}
+                            className="bg-card rounded-md border border-border p-4"
+                          >
                             <button
                               onClick={() => toggleModule(id)}
                               className="w-full flex items-center justify-between text-left"
