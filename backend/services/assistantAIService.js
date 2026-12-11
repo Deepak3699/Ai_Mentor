@@ -1,4 +1,10 @@
 import buildLogger from "../utils/logger.js";
+import {
+  CORRELATION_ID_HEADER,
+  REQUEST_ID_HEADER,
+  getCorrelationId,
+  resolveCorrelationId,
+} from "../middleware/requestContext.js";
 
 const logger = buildLogger("ASSISTANT_AI");
 
@@ -37,10 +43,21 @@ export const askAssistantAI = async ({
   try {
     const response = await fetch(`${url.replace(/\/+$/, "")}/assistant/chat`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-service-key": key,
-      },
+      headers: (() => {
+        const activeCorrelationId = requestId
+          ? resolveCorrelationId(requestId)
+          : getCorrelationId();
+        return {
+          "Content-Type": "application/json",
+          "x-service-key": key,
+          ...(activeCorrelationId
+            ? {
+                [CORRELATION_ID_HEADER]: activeCorrelationId,
+                [REQUEST_ID_HEADER]: activeCorrelationId,
+              }
+            : {}),
+        };
+      })(),
       body: JSON.stringify({
         message,
         history,
