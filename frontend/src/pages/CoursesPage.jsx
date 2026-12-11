@@ -23,7 +23,7 @@ import API_BASE_URL from "../lib/api";
 import ReportModal from "../components/common/ReportModal";
 import toast from "react-hot-toast";
 import FloatingAssistant from "../components/common/FloatingAssistant";
-import LoadingSpinner from "../components/common/LoadingSpinner";
+import { CoursesPageSkeleton } from "../components/common/CourseContentSkeletons";
 import CourseCard from "../components/common/CourseCard";
 
 const BLUE_BUTTON =
@@ -419,7 +419,7 @@ const CoursesPage = () => {
       </div>
     );
   }
-  if (loading) return <LoadingSpinner label="Loading courses" />;
+  if (loading) return <CoursesPageSkeleton explore={activeTab === "explore"} />;
 
   const displayedCourses = activeTab === "my-courses" ? filteredMyCourses : filteredExploreCourses;
 

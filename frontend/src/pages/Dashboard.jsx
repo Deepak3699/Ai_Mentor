@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import Preferences from "../components/Preferences";
 import FloatingAssistant from "../components/common/FloatingAssistant";
-import LoadingSpinner from "../components/common/LoadingSpinner";
+import { DashboardSkeleton } from "../components/common/CourseContentSkeletons";
 import CourseCardMeta from "../components/common/CourseCardMeta";
 import LearningActivityCard from "../components/dashboard/LearningActivityCard";
 import MeetAiMentorCard from "../components/dashboard/MeetAiMentorCard";
@@ -319,7 +319,7 @@ const Dashboard = () => {
     }
   };
 
-  if (loading) return <LoadingSpinner variant="inline" label="Loading dashboard..." />;
+  if (loading) return <DashboardSkeleton />;
 
   const statCards = [
     { label: "Ongoing courses", value: inProgress.length, icon: Play, tone: "blue" },
