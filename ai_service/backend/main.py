@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.v1.router import api_v1_router
-from backend.config import validate_rag_service_key
+from backend.config import RAG_ENABLED, validate_rag_service_key
+from backend import db
 from backend.job_shutdown import wait_for_jobs_to_finish
 from backend.services.job_tracker import (
     active_jobs,
@@ -34,16 +35,27 @@ os.makedirs(text_output_path, exist_ok=True)
 async def lifespan(app: FastAPI):
     validate_rag_service_key()
     check_ffmpeg()
-    job_tracker.shutting_down = False
-    yield
 
-    job_tracker.shutting_down = True
-    await wait_for_jobs_to_finish(
-        active_jobs=active_jobs,
-        job_status=job_status,
-        shutdown_failed_jobs=shutdown_failed_jobs,
-        timeout_seconds=0,
-    )
+    if RAG_ENABLED:
+        db.open_database_pool()
+
+    job_tracker.shutting_down = False
+
+    try:
+        yield
+    finally:
+        job_tracker.shutting_down = True
+
+        try:
+            await wait_for_jobs_to_finish(
+                active_jobs=active_jobs,
+                job_status=job_status,
+                shutdown_failed_jobs=shutdown_failed_jobs,
+                timeout_seconds=30,
+            )
+        finally:
+            if RAG_ENABLED:
+                db.close_database_pool()
 
 
 def create_app() -> FastAPI:
