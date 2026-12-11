@@ -142,7 +142,7 @@ export default function CourseCardMeta({ courseId, variant = "dark" }) {
         {/* Star + avg */}
         <Star className="w-3 h-3 fill-amber-400 text-amber-400 shrink-0" />
         <span className={isDark ? "text-white" : "text-slate-800"}>
-          {total && total > 0 && avg && avg > 0 ? avg.toFixed(1) : "4.5"}
+          {total && total > 0 && avg && avg > 0 ? avg.toFixed(1) : "No ratings"}
         </span>
 
         {/* Divider */}

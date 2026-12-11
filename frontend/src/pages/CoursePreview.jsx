@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import { getErrorMessage } from "../lib/errorHandling.js";
 import { loadRazorpayScript } from "../lib/loadRazorPay";
 import CourseFeedback from "../components/common/CourseFeedback";
+import { getCourseFeedback } from "../lib/courseFeedback";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 /* safe getter */
 function safeGet(obj, path, fallback = undefined) {
@@ -47,6 +48,7 @@ export default function CoursePreview() {
   const navigate = useNavigate();
   const { user, fetchUserProfile } = useAuth();
   const [courseMeta, setCourseMeta] = useState(null);
+  const [feedbackStats, setFeedbackStats] = useState(null);
   const [learningData, setLearningData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -80,13 +82,14 @@ export default function CoursePreview() {
         const metaUrl = `${API_BASE_URL}/api/courses/${courseId}`;
         const learnUrl = `${API_BASE_URL}/api/courses/${courseId}/learning`;
         const token = localStorage.getItem("token");
-        const [metaRes, learnRes] = await Promise.all([
+        const [metaRes, learnRes, feedbackRes] = await Promise.all([
           fetch(metaUrl),
           fetch(learnUrl, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }),
+          getCourseFeedback(courseId).catch(() => null),
         ]);
         if (!metaRes.ok) throw new Error("Failed to fetch course meta");
         if (learnRes.status === 401) {
@@ -100,6 +103,7 @@ export default function CoursePreview() {
         if (!cancelled) {
           setCourseMeta(meta || {});
           setLearningData(learning || {});
+          setFeedbackStats(feedbackRes);
           // init module open state
           const mods = Array.isArray(learning?.modules)
             ? learning.modules
@@ -467,7 +471,16 @@ export default function CoursePreview() {
   }
   const subtitle = safeGet(learningData, "course.subtitle", safeGet(courseMeta, "subtitle", ""));
   const instructorName = safeGet(courseMeta, "instructor", "Instructor");
-  const rating = safeGet(courseMeta, "rating", 4.8);
+  const totalReviews = Number(
+    feedbackStats?.totalReviews ?? safeGet(courseMeta, "totalReviews", 0),
+  );
+  const rawRating =
+    totalReviews > 0 ? feedbackStats?.avgRating : safeGet(courseMeta, "rating", null);
+  const rating = Number(rawRating) > 0 ? Number(rawRating).toFixed(1) : "—";
+  const reviewsLabel =
+    totalReviews > 0
+      ? `${totalReviews} ${totalReviews === 1 ? "review" : "reviews"}`
+      : "No reviews yet";
   const students = safeGet(
     courseMeta,
     "students",
@@ -564,7 +577,7 @@ export default function CoursePreview() {
                   <div className="bg-card p-4 rounded-lg text-center shadow-sm">
                     <div className="text-yellow-400">★★★★★</div>
                     <div className="text-xl font-semibold">{rating}</div>
-                    <div className="text-xs text-muted">12,847 reviews</div>
+                    <div className="text-xs text-muted">{reviewsLabel}</div>
                   </div>
                   <div className="bg-card p-4 rounded-lg text-center shadow-sm">
                     <div className="text-purple-400 font-semibold text-xl">{students}</div>

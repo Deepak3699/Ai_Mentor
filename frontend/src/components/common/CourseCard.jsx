@@ -9,6 +9,8 @@ import {
   Layers,
   MoreVertical,
 } from "lucide-react";
+import CompletedCourseFeedback from "./CompletedCourseFeedback";
+import { getCourseCompletion } from "../../lib/courseFeedback";
 
 const badges = {
   Enrolled: "bg-blue-600 text-white",
@@ -18,21 +20,13 @@ const badges = {
 
 export default function CourseCard({ course, progress }) {
   const [failedImage, setFailedImage] = useState(null);
-  const legacyCount = String(course.lessons ?? "")
-    .split(" of ")
-    .pop();
-  const count = Number(course.lessonsCount ?? Number.parseInt(legacyCount, 10));
-  const total = Number.isFinite(count) && count > 0 ? count : 0;
-  const completed = new Set(
-    (Array.isArray(progress?.completedLessons) ? progress.completedLessons : [])
-      .map((lesson) => (typeof lesson === "object" ? lesson?.lessonId : lesson))
-      .filter((id) => id != null)
-      .map(String),
-  ).size;
-  const started = completed > 0 || progress?.currentLesson != null;
-  const finished = total > 0 && completed >= total;
+  const {
+    total,
+    percentage,
+    started,
+    isCompleted: finished,
+  } = getCourseCompletion(course, progress);
   const status = finished ? "Completed" : started ? "In Progress" : "Enrolled";
-  const percentage = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
   const action = finished ? "View Certificate" : started ? "Continue" : "Start Course";
   const learningPath = `/learning/${course.id}`;
   const Logo = /react/i.test(course.title)
@@ -141,6 +135,12 @@ export default function CourseCard({ course, progress }) {
             {action} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
+        <CompletedCourseFeedback
+          courseId={course.id}
+          courseTitle={course.title}
+          eligible={finished}
+          compact
+        />
       </div>
     </article>
   );
