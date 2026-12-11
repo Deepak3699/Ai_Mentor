@@ -1,0 +1,54 @@
+{
+  "role": "Cybersecurity",
+  "skills": [
+    {
+      "skill_key": "networking",
+      "target_level": 3,
+      "importance": 3,
+      "stage": 1,
+      "prerequisites": []
+    },
+    {
+      "skill_key": "linux",
+      "target_level": 3,
+      "importance": 3,
+      "stage": 1,
+      "prerequisites": []
+    },
+    {
+      "skill_key": "python",
+      "target_level": 2,
+      "importance": 2,
+      "stage": 2,
+      "prerequisites": []
+    },
+    {
+      "skill_key": "security_fundamentals",
+      "target_level": 3,
+      "importance": 3,
+      "stage": 2,
+      "prerequisites": ["networking", "linux"]
+    },
+    {
+      "skill_key": "cryptography",
+      "target_level": 2,
+      "importance": 2,
+      "stage": 3,
+      "prerequisites": ["security_fundamentals"]
+    },
+    {
+      "skill_key": "web_security",
+      "target_level": 3,
+      "importance": 3,
+      "stage": 3,
+      "prerequisites": ["networking", "security_fundamentals"]
+    },
+    {
+      "skill_key": "incident_response",
+      "target_level": 3,
+      "importance": 3,
+      "stage": 4,
+      "prerequisites": ["security_fundamentals"]
+    }
+  ]
+}
