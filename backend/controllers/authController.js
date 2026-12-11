@@ -76,7 +76,9 @@ const createUserSession = async (user, req) => {
     : [];
 
   user.sessions = [newSession, ...existingActive];
-  await user.save({ fields: ["sessions"] });
+  if (typeof user.save === "function") {
+    await user.save({ fields: ["sessions"] });
+  }
   return sessionId;
 };
 
