@@ -1,5 +1,6 @@
 import { apiFetch as fetch } from "../lib/api";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../context/AuthContext";
 import { Flag, Mail, Phone, FileText, Award, CheckCircle2, AlertCircle } from "lucide-react";
 import API_BASE_URL from "../lib/api";
 import FloatingAssistant from "../components/common/FloatingAssistant";
@@ -7,6 +8,7 @@ import LoadingSpinner from "../components/common/LoadingSpinner";
 import { getErrorMessage } from "../lib/errorHandling.js";
 
 const ReportPage = () => {
+  const { user } = useAuth();
   const [form, setForm] = useState({
     email: "",
     phone: "",
@@ -15,6 +17,64 @@ const ReportPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const draftKey = user?.id ? `report-draft-${user.id}` : null;
+  const previousDraftKey = React.useRef(draftKey);
+  const [showDraftPrompt, setShowDraftPrompt] = useState(false);
+  const [draftText, setDraftText] = useState("");
+  const [loadedDraftKey, setLoadedDraftKey] = useState(null);
+
+  useEffect(() => {
+    if (!draftKey) {
+      setDraftText("");
+      setShowDraftPrompt(false);
+      setLoadedDraftKey(null);
+      previousDraftKey.current = null;
+      return;
+    }
+
+    setLoadedDraftKey(null);
+    setDraftText("");
+    setShowDraftPrompt(false);
+    if (previousDraftKey.current !== draftKey) {
+      setForm((prev) => ({
+        ...prev,
+        description: "",
+      }));
+      previousDraftKey.current = draftKey;
+    }
+
+    const savedDraft = localStorage.getItem(draftKey);
+
+    if (savedDraft) {
+      try {
+        const parsedDraft = JSON.parse(savedDraft);
+
+        if (typeof parsedDraft.description === "string" && parsedDraft.description.trim()) {
+          setDraftText(parsedDraft.description);
+          setShowDraftPrompt(true);
+        } else {
+          localStorage.removeItem(draftKey);
+        }
+      } catch {
+        localStorage.removeItem(draftKey);
+      }
+    }
+
+    setLoadedDraftKey(draftKey);
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (loadedDraftKey !== draftKey || !draftKey || showDraftPrompt) return;
+
+    const description = form.description.trim();
+
+    if (!description) {
+      localStorage.removeItem(draftKey);
+      return;
+    }
+
+    localStorage.setItem(draftKey, JSON.stringify({ description: form.description }));
+  }, [form.description, loadedDraftKey, draftKey, showDraftPrompt]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -34,6 +94,21 @@ const ReportPage = () => {
     if (!form.description.trim()) return "Please describe your complaint.";
     if (form.description.trim().length < 20) return "Description must be at least 20 characters.";
     return null;
+  };
+  const handleRecoverDraft = () => {
+    setForm((prev) => ({
+      ...prev,
+      description: draftText,
+    }));
+    setShowDraftPrompt(false);
+  };
+
+  const handleDiscardDraft = () => {
+    if (draftKey) {
+      localStorage.removeItem(draftKey);
+    }
+    setDraftText("");
+    setShowDraftPrompt(false);
   };
 
   const handleSubmit = async (e) => {
@@ -77,6 +152,11 @@ const ReportPage = () => {
       }
 
       setSuccess(true);
+      if (draftKey) {
+        localStorage.removeItem(draftKey);
+      }
+      setDraftText("");
+      setShowDraftPrompt(false);
       setForm({ email: "", phone: "", description: "" });
     } catch (err) {
       setError(getErrorMessage(err, "Failed to submit report. Please try again."));
@@ -144,6 +224,32 @@ const ReportPage = () => {
 
         {/* Form Card */}
         <div className="bg-card border border-border rounded-3xl p-8 shadow-sm">
+          {showDraftPrompt && (
+            <div className="mb-6 p-5 rounded-xl border border-teal-500/30 bg-teal-500/5">
+              <h3 className="font-bold text-main mb-2">Unsaved Draft Found</h3>
+              <p className="text-sm text-muted mb-4">
+                We found your previous report description. Would you like to recover it?
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleRecoverDraft}
+                  className="px-4 py-2 rounded-lg bg-teal-500 text-white"
+                >
+                  Recover Draft
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDiscardDraft}
+                  className="px-4 py-2 rounded-lg border border-border"
+                >
+                  Discard Draft
+                </button>
+              </div>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email */}
             <div>
