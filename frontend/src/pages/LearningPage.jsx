@@ -20,6 +20,8 @@ import LessonActions from "../components/learning/LessonActions";
 import "../components/learning/learning-workspace.css";
 import { buildCuesFromText, hasTranscriptText } from "../service/transcript";
 import FlashcardStudy from "../components/learning/FlashcardStudy";
+import CompletedCourseFeedback from "../components/common/CompletedCourseFeedback";
+import { isEligibleForCompletedFeedback } from "../lib/courseFeedback";
 import LoadingSpinner from "../components/common/LoadingSpinner";
 import toast from "react-hot-toast";
 
@@ -973,6 +975,11 @@ export default function Learning() {
     allLessons.length,
   );
   const coursePercent = allLessons.length ? (completedCount / allLessons.length) * 100 : 0;
+  const isCourseCompleted = isEligibleForCompletedFeedback({
+    user,
+    courseId,
+    totalLessons: allLessons.length,
+  });
   return (
     <div className="lw-page">
       <div className="lw-inner" ref={workspaceRef}>
@@ -1053,6 +1060,13 @@ export default function Learning() {
               flashcardsDisabled={!generatedTextContent?.trim() || isAIVideoLoading}
               onFlashcards={() => setIsFlashcardStudyOpen(true)}
             />
+            {isCourseCompleted && (
+              <CompletedCourseFeedback
+                courseId={courseId}
+                courseTitle={learningData?.course?.title}
+                eligible={isCourseCompleted}
+              />
+            )}
             <details className="lw-shortcuts">
               <summary>{t("learning.workspace.shortcuts")}</summary>
               <div>
