@@ -93,11 +93,14 @@ const ExploreCourseCard = ({ course, enrolled, progress, onAction, actionLabel }
           <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
             {course.level || "All levels"}
           </span>
-          {course.rating && (
-            <span className="flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
-              <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {course.rating}
-            </span>
-          )}
+          <span className="flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+            <Star
+              className={`h-3 w-3 ${
+                Number(course.rating) > 0 ? "fill-amber-400 text-amber-400" : "text-slate-300"
+              }`}
+            />{" "}
+            {Number(course.rating) > 0 ? Number(course.rating).toFixed(1) : "No ratings"}
+          </span>
         </div>
       </div>
 

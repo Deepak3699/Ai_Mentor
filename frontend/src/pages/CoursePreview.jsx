@@ -476,7 +476,8 @@ export default function CoursePreview() {
   );
   const rawRating =
     totalReviews > 0 ? feedbackStats?.avgRating : safeGet(courseMeta, "rating", null);
-  const rating = Number(rawRating) > 0 ? Number(rawRating).toFixed(1) : "—";
+  const hasRating = Number(rawRating) > 0;
+  const rating = hasRating ? Number(rawRating).toFixed(1) : "No ratings";
   const reviewsLabel =
     totalReviews > 0
       ? `${totalReviews} ${totalReviews === 1 ? "review" : "reviews"}`
@@ -575,8 +576,16 @@ export default function CoursePreview() {
                 {/* stats + what you'll learn */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                   <div className="bg-card p-4 rounded-lg text-center shadow-sm">
-                    <div className="text-yellow-400">★★★★★</div>
-                    <div className="text-xl font-semibold">{rating}</div>
+                    <div className={hasRating ? "text-yellow-400" : "text-muted/40"}>
+                      {hasRating ? "★★★★★" : "☆☆☆☆☆"}
+                    </div>
+                    <div
+                      className={
+                        hasRating ? "text-xl font-semibold" : "text-base font-semibold text-muted"
+                      }
+                    >
+                      {rating}
+                    </div>
                     <div className="text-xs text-muted">{reviewsLabel}</div>
                   </div>
                   <div className="bg-card p-4 rounded-lg text-center shadow-sm">

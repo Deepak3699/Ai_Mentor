@@ -11,31 +11,40 @@ import { getErrorMessage } from "../../lib/errorHandling.js";
 
 const STAR_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
 
-function RatingPicker({ rating, onSelect, disabled }) {
+function RatingPicker({ rating, onSelect, disabled, compact = false }) {
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label="Course star rating">
-      {[1, 2, 3, 4, 5].map((value) => {
-        const selected = value <= rating;
-        return (
-          <button
-            key={value}
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(value)}
-            aria-label={`Rate ${value} out of 5 stars`}
-            aria-pressed={rating === value}
-            className={`rounded-lg p-1 transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50 ${
-              selected
-                ? "text-amber-500 hover:text-amber-400"
-                : "text-slate-300 hover:text-amber-400 dark:text-slate-600"
-            }`}
-          >
-            <Star className={`h-5 w-5 ${selected ? "fill-current" : ""}`} aria-hidden="true" />
-          </button>
-        );
-      })}
+    <div
+      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+      role="group"
+      aria-label="Course star rating"
+    >
+      <div className="flex shrink-0 items-center gap-0.5">
+        {[1, 2, 3, 4, 5].map((value) => {
+          const selected = value <= rating;
+          return (
+            <button
+              key={value}
+              type="button"
+              disabled={disabled}
+              onClick={() => onSelect(value)}
+              aria-label={`Rate ${value} out of 5 stars`}
+              aria-pressed={rating === value}
+              className={`rounded-md ${compact ? "p-0.5" : "p-1"} transition-colors focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50 ${
+                selected
+                  ? "text-amber-500 hover:text-amber-400"
+                  : "text-slate-300 hover:text-amber-400 dark:text-slate-600"
+              }`}
+            >
+              <Star
+                className={`${compact ? "h-4 w-4" : "h-5 w-5"} ${selected ? "fill-current" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          );
+        })}
+      </div>
       {rating > 0 && (
-        <span className="ml-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+        <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
           {STAR_LABELS[rating]}
         </span>
       )}
@@ -197,9 +206,9 @@ export default function CompletedCourseFeedback({
         <p
           role="status"
           aria-live="polite"
-          className="mb-2 flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+          className="mb-2 flex items-start gap-1.5 text-xs font-medium leading-snug text-emerald-600 break-words dark:text-emerald-400"
         >
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{statusMessage}</span>
         </p>
       )}
@@ -207,10 +216,10 @@ export default function CompletedCourseFeedback({
       {loadError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 text-xs font-medium text-red-600 dark:text-red-400"
+          className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-red-600 break-words dark:text-red-400"
         >
-          <span className="flex items-center gap-1.5">
-            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="flex items-start gap-1.5">
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
           </span>
           <button
@@ -232,9 +241,9 @@ export default function CompletedCourseFeedback({
       {!loading && !loadError && actionError && (
         <p
           role="alert"
-          className="mb-2 flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+          className="mb-2 flex items-start gap-1.5 text-xs font-medium leading-snug text-red-600 break-words dark:text-red-400"
         >
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{actionError}</span>
         </p>
       )}
@@ -279,7 +288,7 @@ export default function CompletedCourseFeedback({
           </div>
 
           {myFeedback.review ? (
-            <p className="text-xs leading-relaxed text-muted">{myFeedback.review}</p>
+            <p className="break-words text-xs leading-relaxed text-muted">{myFeedback.review}</p>
           ) : (
             <p className="text-xs italic text-muted">No written review added.</p>
           )}
@@ -303,6 +312,7 @@ export default function CompletedCourseFeedback({
                 <p className="mb-1.5 text-xs font-semibold text-main">Your rating *</p>
                 <RatingPicker
                   rating={draftRating}
+                  compact={compact}
                   onSelect={(value) => {
                     setDraftRating(value);
                     if (actionError) setActionError("");
@@ -334,7 +344,9 @@ export default function CompletedCourseFeedback({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#3867D6] px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  className={`inline-flex items-center gap-1.5 rounded-lg bg-[#3867D6] font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50 ${
+                    compact ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-xs"
+                  }`}
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                   {submitting ? "Saving..." : myFeedback ? "Update feedback" : "Submit feedback"}
@@ -344,7 +356,9 @@ export default function CompletedCourseFeedback({
                     type="button"
                     onClick={cancelEdit}
                     disabled={submitting}
-                    className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted hover:text-main"
+                    className={`rounded-lg border border-border font-semibold text-muted hover:text-main ${
+                      compact ? "px-3 py-1.5 text-xs" : "px-3 py-2 text-xs"
+                    }`}
                   >
                     Cancel
                   </button>

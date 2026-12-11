@@ -1061,13 +1061,11 @@ export default function Learning() {
               onFlashcards={() => setIsFlashcardStudyOpen(true)}
             />
             {isCourseCompleted && (
-              <div className="mt-4">
-                <CompletedCourseFeedback
-                  courseId={courseId}
-                  courseTitle={learningData?.course?.title}
-                  eligible={isCourseCompleted}
-                />
-              </div>
+              <CompletedCourseFeedback
+                courseId={courseId}
+                courseTitle={learningData?.course?.title}
+                eligible={isCourseCompleted}
+              />
             )}
             <details className="lw-shortcuts">
               <summary>{t("learning.workspace.shortcuts")}</summary>
