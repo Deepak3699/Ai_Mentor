@@ -121,9 +121,7 @@ export default function CourseLearningOutcomes({
             })}
           </ol>
         ) : (
-          <p className="mt-3 text-sm text-muted">
-            Course milestones aren't available yet.
-          </p>
+          <p className="mt-3 text-sm text-muted">Course milestones aren't available yet.</p>
         )}
       </div>
     </section>

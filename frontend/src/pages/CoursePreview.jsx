@@ -505,8 +505,7 @@ export default function CoursePreview() {
     ? user.purchasedCourses.find((c) => Number(c.courseId) === Number(courseId))
     : null;
   const isPurchased = Boolean(purchasedCourse);
-  const openLesson = (lessonId) =>
-    navigate(`/learning/${courseId}`, { state: { lessonId } });
+  const openLesson = (lessonId) => navigate(`/learning/${courseId}`, { state: { lessonId } });
   return (
     <div className="min-h-screen bg-canvas text-main">
       <Helmet>
