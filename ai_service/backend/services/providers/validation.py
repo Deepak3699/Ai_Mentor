@@ -34,7 +34,8 @@ def sanitize_lesson_script(value: str) -> str:
     script = re.sub(r"(?m)^\s*\d+[.)]\s+", "", script)
     script = re.sub(r"(?m)^\s*(?:[-*_]\s*){3,}$", " ", script)
 
-    # Remove emphasis and strikethrough markers.
+    # Remove emphasis and strikethrough markers (including standalone tokens).
+    script = re.sub(r"(?:^|(?<=\s))(?:\*{1,3}|_{1,3}|~~)(?=\s|$)", " ", script)
     script = re.sub(r"(\*\*|__|\*|_|~~)(?=\S)|(?<=\S)(\*\*|__|\*|_|~~)", "", script)
 
     # Restore escaped Markdown punctuation.
