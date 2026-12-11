@@ -97,6 +97,16 @@ export default function VideoPlayer({
   const showControls = controls || !isPlaying || buffering || settingsOpen;
   const position = Math.max(0, Math.min(100, progress || 0));
   const buffered = media.source === source ? Math.max(position, media.buffered) : position;
+  const remainingTime =
+    Number.isFinite(duration) && duration > 0
+      ? Math.max(0, duration - (Number.isFinite(currentTime) ? currentTime : 0))
+      : 0;
+  const canFullscreen =
+    typeof document !== "undefined" &&
+    document.fullscreenEnabled !== false &&
+    document.webkitFullscreenEnabled !== false &&
+    document.mozFullScreenEnabled !== false &&
+    document.msFullscreenEnabled !== false;
   const reveal = () => {
     setControls(true);
     clearTimeout(timer.current);
@@ -193,9 +203,9 @@ export default function VideoPlayer({
         }}
         onProgress={syncBuffered}
         onWaiting={() => updateMedia({ buffering: true })}
-        onCanPlay={() => updateMedia({ buffering: false })}
-        onPlaying={() => updateMedia({ buffering: false })}
-        onLoadedData={() => updateMedia({ buffering: false })}
+        onCanPlay={() => updateMedia({ buffering: false, failed: false })}
+        onPlaying={() => updateMedia({ buffering: false, failed: false })}
+        onLoadedData={() => updateMedia({ buffering: false, failed: false })}
         onError={() => {
           if (!source) return;
           updateMedia({ buffering: false, failed: true });
@@ -312,8 +322,11 @@ export default function VideoPlayer({
                   data-shortcuts-ignore
                 />
               </div>
-              <span className="lw-player-time">
+              <span className="lw-player-time" aria-label={t("learning.player.time", "Playback time")}>
                 {formatTime(currentTime)} <span>/ {formatTime(duration)}</span>
+                {Number.isFinite(duration) && duration > 0 && (
+                  <span className="lw-player-remaining"> (-{formatTime(remainingTime)})</span>
+                )}
               </span>
             </div>
             <div className="lw-player-right">
@@ -341,15 +354,16 @@ export default function VideoPlayer({
                 <CaptionsGlyph active={captions} />,
                 { "aria-pressed": captions, className: "lw-captions-toggle" },
               )}
-              {control(
-                t(
-                  isFullscreen
-                    ? "learning.workspace.exit_fullscreen"
-                    : "learning.workspace.fullscreen",
-                ),
-                toggleFullscreen,
-                isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />,
-              )}
+              {canFullscreen &&
+                control(
+                  t(
+                    isFullscreen
+                      ? "learning.workspace.exit_fullscreen"
+                      : "learning.workspace.fullscreen",
+                  ),
+                  toggleFullscreen,
+                  isFullscreen ? <Minimize size={19} /> : <Maximize size={19} />,
+                )}
             </div>
           </div>
         </div>
