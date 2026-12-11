@@ -98,7 +98,7 @@ python -m pip install -r ai_service/backend/requirements-dev.txt
 Create `ai_service/backend/.env` from `ai_service/backend/.env.example`.
 
 | Variable                | Requirement                                     | Behavior when unavailable                                                            |
-| ----------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ----------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------ | --- |
 | `GEMINI_API_KEY`        | Required                                        | Setup and AI startup fail with a clear error                                         |     |
 | `GROQ_API_KEY`          | Optional                                        | Groq fallback is disabled                                                            |
 | `CLOUDINARY_CLOUD_NAME` | Optional as part of the complete Cloudinary set | Cloud delivery is disabled when the set is incomplete                                |
@@ -164,6 +164,278 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 | `GET`  | `/transcript-stream/{filename}` | Serve a local transcript file                                    |
 
 Use the running service's FastAPI documentation for the current request and response schemas.
+
+## Endpoint Documentation
+
+All three endpoints accept JSON request bodies.
+
+**Common validation behavior:**
+
+- Unknown request fields are rejected.
+- Required string fields cannot be empty.
+- Strings containing only whitespace are rejected.
+- Invalid request bodies return HTTP `422 Unprocessable Entity`.
+- The examples below use placeholder educational content only.
+
+### 1. Generate Syllabus
+
+**Endpoint:** `POST /generate-syllabus`
+
+Generates a structured course syllabus using Gemini, with Groq as a fallback provider.
+
+**Request body:**
+
+```json
+{
+  "course_title": "Introduction to Python",
+  "category": "Programming"
+}
+```
+
+**Request fields:**
+
+| Field          | Type           | Required | Constraints            |
+| -------------- | -------------- | -------- | ---------------------- |
+| `course_title` | string         | Yes      | 1–100 characters       |
+| `category`     | string or null | No       | Maximum 100 characters |
+
+`category` defaults to `null` when omitted.
+
+**Successful response example (200):**
+
+```json
+{
+  "modules": [
+    {
+      "title": "Introduction to Python",
+      "lessons": [
+        {
+          "title": "What is Python?",
+          "duration": "5 mins",
+          "type": "video"
+        }
+      ]
+    }
+  ]
+}
+```
+
+The response contains a `modules` array. Each module contains a title and lessons. Each lesson includes a title, duration, and type.
+
+**Validation error example (422):**
+
+Sending an empty `course_title`:
+
+```json
+{
+  "course_title": "",
+  "category": "Programming"
+}
+```
+
+Example error response:
+
+```json
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": ["body", "course_title"],
+      "msg": "Value error, Field must not be empty or whitespace-only",
+      "input": "",
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
+
+**Provider failure (503):**
+
+If both Gemini and Groq fail, the endpoint returns:
+
+```json
+{
+  "detail": "Failed to generate syllabus"
+}
+```
+
+### 2. Generate Quiz
+
+**Endpoint:** `POST /generate-quiz`
+
+Generates a multiple-choice quiz from lesson text.
+
+**Request body:**
+
+```json
+{
+  "lesson": "Python is a programming language. It supports variables, loops, functions, and object-oriented programming."
+}
+```
+
+**Request fields:**
+
+| Field    | Type   | Required | Constraints         |
+| -------- | ------ | -------- | ------------------- |
+| `lesson` | string | Yes      | 1–30,000 characters |
+
+**Successful response example (200):**
+
+```json
+{
+  "questions": [
+    {
+      "question": "What is Python?",
+      "options": ["A programming language", "A database", "An operating system", "A web browser"],
+      "correct_index": 0,
+      "explanation": "Python is a general-purpose programming language."
+    }
+  ]
+}
+```
+
+The following is an abbreviated example. The actual generated quiz contains exactly 4 questions. Each question contains exactly 4 options, and `correct_index` must be between `0` and `3`.
+
+**Validation error example (422):**
+
+Sending an empty lesson:
+
+```json
+{
+  "lesson": ""
+}
+```
+
+Example error response:
+
+```json
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": ["body", "lesson"],
+      "msg": "Value error, Field must not be empty or whitespace-only",
+      "input": "",
+      "ctx": {
+        "error": {}
+      }
+    }
+  ]
+}
+```
+
+**Provider failure behavior:**
+
+If quiz generation fails after the configured attempts, the implementation returns an empty quiz:
+
+```json
+{
+  "questions": []
+}
+```
+
+This is returned as a normal response rather than an HTTP 503 error.
+
+### 3. Generate Flashcards
+
+**Endpoint:** `POST /generate-flashcards`
+
+Generates study flashcards from a lesson transcript using Gemini, with Groq fallback when available.
+
+**Request body:**
+
+```json
+{
+  "transcript": "Python supports variables, data types, loops, and functions.",
+  "count": 5
+}
+```
+
+**Request fields:**
+
+| Field        | Type    | Required | Constraints                      |
+| ------------ | ------- | -------- | -------------------------------- |
+| `transcript` | string  | Yes      | 1–30,000 characters              |
+| `count`      | integer | No       | Minimum 5, maximum 10; default 5 |
+
+The following is an abbreviated example. The actual API response contains exactly the number of flashcards requested through the `count` field.
+
+**Successful response example (200):**
+
+```json
+[
+  {
+    "id": 1,
+    "front": "What is Python?",
+    "back": "A general-purpose programming language.",
+    "hint": "Think of a language used for coding."
+  },
+  {
+    "id": 2,
+    "front": "What is a variable?",
+    "back": "A named storage location for a value.",
+    "hint": "Think about storing information."
+  }
+]
+```
+
+The actual response contains exactly the number of cards requested. Each card has a unique front, and IDs are assigned sequentially starting from 1.
+
+**Response field constraints:**
+
+| Field   | Type    | Constraints        |
+| ------- | ------- | ------------------ |
+| `id`    | integer | Minimum 1          |
+| `front` | string  | 1–500 characters   |
+| `back`  | string  | 1–2,000 characters |
+| `hint`  | string  | 1–300 characters   |
+
+**Validation error example (422):**
+
+Requesting fewer than 5 flashcards:
+
+```json
+{
+  "transcript": "A sample educational transcript.",
+  "count": 4
+}
+```
+
+Example error response:
+
+```json
+{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": ["body", "count"],
+      "msg": "Input should be greater than or equal to 5",
+      "input": 4
+    }
+  ]
+}
+```
+
+**Provider failure (503):**
+
+If flashcard generation fails after the configured attempts, the endpoint returns:
+
+```json
+{
+  "detail": "Failed to generate flashcards"
+}
+```
+
+### Additional Notes
+
+- FastAPI performs request validation before calling the endpoint logic.
+- HTTP `422` indicates invalid request data.
+- HTTP `503` indicates provider failure for syllabus and flashcard generation.
+- Quiz generation uses an empty `questions` array when generation fails, rather than returning HTTP `503`.
+- Provider credentials and API keys must be configured through environment variables. Never include real credentials or learner information in documentation examples.
+- For the complete generated API specification, visit `http://127.0.0.1:8000/docs` when the service is running.
 
 ### Filtering voices
 
