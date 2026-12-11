@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 process.env.NODE_ENV = "test";
 
 const { detectIntent } = await import("../services/intentService.js");
+const { APP_ROUTES } = await import("../services/routeMap.js");
 const { buildUserContext } = await import("../services/contextBuilder.js");
-const { detectNavigation } = await import("../services/navigationService.js");
 const { generateCertificatePDF } = await import("../templates/certificateTemplate.js");
 
 test("intent detection prioritizes information requests before navigation", () => {
@@ -27,13 +27,51 @@ test("intent navigation routes match the application paths", () => {
   assert.equal(detectIntent("open certificates").route, "/certificates");
 });
 
-test("navigation service maps supported destinations and ignores unrelated messages", () => {
-  assert.ok(detectNavigation("show preferences"));
-  assert.ok(detectNavigation("change theme in settings"));
-  assert.ok(detectNavigation("open my profile"));
-  assert.ok(detectNavigation("browse a course"));
-  assert.ok(detectNavigation("visit community"));
-  assert.equal(detectNavigation("explain binary search"), null);
+test("educational topics are not mistaken for navigation or preference requests", () => {
+  for (const message of [
+    "What programming language should I learn first?",
+    "Explain course prerequisites",
+    "How can I improve my learning goals?",
+    "Tell me about the community feature",
+    "What is a profile in a web application?",
+    "Explain the theme of this lesson",
+    "Which courses should I take to learn AI?",
+  ]) {
+    assert.deepEqual(detectIntent(message), { type: "ai" }, message);
+  }
+});
+
+test("explicit navigation requests use valid frontend routes", () => {
+  assert.deepEqual(detectIntent("open settings"), {
+    type: "navigation",
+    route: "/settings",
+  });
+  assert.deepEqual(detectIntent("go to courses"), {
+    type: "navigation",
+    route: "/courses",
+  });
+  assert.deepEqual(detectIntent("open community"), {
+    type: "navigation",
+    route: "/discussions",
+  });
+  assert.deepEqual(detectIntent("open watch history"), {
+    type: "navigation",
+    route: "/watchedvideos",
+  });
+});
+
+test("route map contains valid chat navigation destinations", () => {
+  assert.deepEqual(APP_ROUTES, {
+    dashboard: "/dashboard",
+    courses: "/courses",
+    settings: "/settings",
+    preferences: "/settings",
+    community: "/discussions",
+    history: "/watchedvideos",
+    analytics: "/analytics",
+    certificates: "/certificates",
+    reports: "/report",
+  });
 });
 
 test("user context summarizes courses, progress, preferences, language, and theme", () => {
