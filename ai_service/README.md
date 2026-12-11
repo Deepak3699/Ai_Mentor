@@ -167,6 +167,48 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 Use the running service's FastAPI documentation for the current request and response schemas.
 
 The authenticated user API also exposes `POST /api/ai/chunk-text`, which proxies document text to the AI service and returns chunk metadata for testing. This preview endpoint does not save documents or create embeddings.
+### Generated Video and Transcript Streaming
+
+The FastAPI service provides two routes for accessing generated media files.
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/video-stream/{filename}` | Serves generated videos and locally available subtitle files. |
+| GET | `/transcript-stream/{filename}` | Serves generated transcript text files. |
+
+#### Video Streaming
+
+The `/video-stream` route serves files from the video output directory. Generated videos are uploaded to Cloudinary when cloud delivery is available. If the upload fails, the local video remains available through this route.
+
+#### Transcript Streaming
+
+The `/transcript-stream` route serves generated transcript files from the text output directory. Transcript files are retained by the generation pipeline and can be accessed through this route when available locally.
+
+#### Authentication
+
+Both routes are protected by the FastAPI OAuth2 middleware.
+
+- Requests require an `Authorization: Bearer <access-token>` header.
+- The required scope defaults to `ai:access`.
+- Missing or invalid tokens return HTTP 401.
+- Tokens without the required scope return HTTP 403.
+
+#### File Availability and Missing Files
+
+- The requested file must exist in the corresponding output directory.
+- If a file is unavailable, the route returns HTTP 404.
+- Local video files may be removed after successful Cloudinary upload.
+- Transcript files are retained by the current generation pipeline.
+
+#### Temporary File Lifecycle and Cleanup
+
+Generated media is stored locally during processing.
+
+- Transcript text files are retained.
+- Audio files are removed after successful video upload.
+- Local video files are removed after successful video upload.
+- Subtitle files are removed individually after successful upload.
+- If video upload fails, local media files are retained for fallback delivery.
 
 ### Filtering voices
 
