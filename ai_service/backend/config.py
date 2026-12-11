@@ -55,6 +55,8 @@ CLOUDINARY_ENABLED = all([
 
 # Optional: RAG settings
 RAG_ENABLED = os.getenv("RAG_ENABLED", "false").strip().lower() in ("true", "1", "yes")
+# Shared database URL for RAG schema checks; fall back to the backend setting.
+RAG_DATABASE_URL = os.getenv("RAG_DATABASE_URL") or os.getenv("NEON_DATABASE_URL")
 
 RAG_EMBEDDING_MODEL = os.getenv("RAG_EMBEDDING_MODEL") or "text-embedding-004"
 RAG_EMBEDDING_DIMENSIONS = int(os.getenv("RAG_EMBEDDING_DIMENSIONS", "768") or "768")
