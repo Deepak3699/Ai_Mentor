@@ -124,30 +124,30 @@ The default student backend URL is:
 
 **Example file:** `backendAdmin/.env.example`
 
-| Variable                      | Purpose                                                                                                | Requirement                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `PORT`                        | Admin API port; default is 5001                                                                        | Optional                                        |
-| `FRONTEND_ADMIN_URL`          | Admin frontend origin                                                                                  | Optional; has a default                         |
-| `JWT_SECRET`                  | Authentication token signing secret                                                                    | Required for secure authentication              |
-| `NEON_DATABASE_URL`           | Neon PostgreSQL connection URL                                                                         | Optional if local DB is configured              |
-| `DB_HOST`                     | Local PostgreSQL hostname                                                                              | Local DB fallback                               |
-| `DB_PORT`                     | Local PostgreSQL port                                                                                  | Local DB fallback                               |
-| `DB_NAME`                     | Local database name                                                                                    | Local DB fallback                               |
-| `DB_USER`                     | Local database username                                                                                | Local DB fallback                               |
-| `DB_PASSWORD`                 | Local database password                                                                                | Local DB fallback                               |
-| `DB_SSL_CA`                   | Custom database CA certificate                                                                         | Optional                                        |
-| `DB_SSL_CA_FILE`              | Path to custom CA certificate                                                                          | Optional                                        |
-| `ALLOW_INSECURE_DB_SSL`       | Development-only insecure SSL option                                                                   | Optional                                        |
-| `DB_POOL_MAX`                 | Maximum database connections                                                                           | Optional                                        |
-| `DB_POOL_MIN`                 | Minimum database connections                                                                           | Optional                                        |
-| `DB_POOL_ACQUIRE`             | Connection acquisition timeout                                                                         | Optional                                        |
-| `DB_POOL_IDLE`                | Idle connection timeout                                                                                | Optional                                        |
-| `AI_SERVICE_URL`              | AI service URL for syllabus generation                                                                 | Required for syllabus feature                   |
+| Variable                      | Purpose                                                                                                                                                            | Requirement                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `PORT`                        | Admin API port; default is 5001                                                                                                                                    | Optional                                        |
+| `FRONTEND_ADMIN_URL`          | Admin frontend origin                                                                                                                                              | Optional; has a default                         |
+| `JWT_SECRET`                  | Authentication token signing secret                                                                                                                                | Required for secure authentication              |
+| `NEON_DATABASE_URL`           | Neon PostgreSQL connection URL                                                                                                                                     | Optional if local DB is configured              |
+| `DB_HOST`                     | Local PostgreSQL hostname                                                                                                                                          | Local DB fallback                               |
+| `DB_PORT`                     | Local PostgreSQL port                                                                                                                                              | Local DB fallback                               |
+| `DB_NAME`                     | Local database name                                                                                                                                                | Local DB fallback                               |
+| `DB_USER`                     | Local database username                                                                                                                                            | Local DB fallback                               |
+| `DB_PASSWORD`                 | Local database password                                                                                                                                            | Local DB fallback                               |
+| `DB_SSL_CA`                   | Custom database CA certificate                                                                                                                                     | Optional                                        |
+| `DB_SSL_CA_FILE`              | Path to custom CA certificate                                                                                                                                      | Optional                                        |
+| `ALLOW_INSECURE_DB_SSL`       | Development-only insecure SSL option                                                                                                                               | Optional                                        |
+| `DB_POOL_MAX`                 | Maximum database connections                                                                                                                                       | Optional                                        |
+| `DB_POOL_MIN`                 | Minimum database connections                                                                                                                                       | Optional                                        |
+| `DB_POOL_ACQUIRE`             | Connection acquisition timeout                                                                                                                                     | Optional                                        |
+| `DB_POOL_IDLE`                | Idle connection timeout                                                                                                                                            | Optional                                        |
+| `AI_SERVICE_URL`              | AI service URL for syllabus generation                                                                                                                             | Required for syllabus feature                   |
 | `AI_SERVICE_KEY`              | Shared key sent in the `x-service-key` header and validated by the AI Service for protected requests; a non-placeholder value is also required when RAG is enabled | Required by Admin Backend for syllabus requests |
-| `SYLLABUS_SERVICE_TIMEOUT_MS` | Syllabus request timeout                                                                               | Optional                                        |
-| `SUPER_ADMIN_NAME`            | Super Admin display name                                                                               | Required when seeding                           |
-| `SUPER_ADMIN_EMAIL`           | Super Admin email                                                                                      | Required when seeding                           |
-| `SUPER_ADMIN_PASSWORD`        | Super Admin password                                                                                   | Required when seeding                           |
+| `SYLLABUS_SERVICE_TIMEOUT_MS` | Syllabus request timeout                                                                                                                                           | Optional                                        |
+| `SUPER_ADMIN_NAME`            | Super Admin display name                                                                                                                                           | Required when seeding                           |
+| `SUPER_ADMIN_EMAIL`           | Super Admin email                                                                                                                                                  | Required when seeding                           |
+| `SUPER_ADMIN_PASSWORD`        | Super Admin password                                                                                                                                               | Required when seeding                           |
 
 The Admin Backend connects to the database before starting its HTTP server.
 
