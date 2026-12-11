@@ -6,7 +6,7 @@ process.env.NODE_ENV = "test";
 
 const { default: User } = await import("../models/User.js");
 const { admin, protect, optionalProtect } = await import("../middleware/authMiddleware.js");
-
+const { getSessions, revokeSession } = await import("../controllers/authController.js");
 const SECRET = "middleware-test-secret";
 const originalFindByPk = User.findByPk;
 const originalSecret = process.env.JWT_SECRET;
@@ -266,4 +266,221 @@ test("admin permits only a user with the admin role", async () => {
       error: { code: "FORBIDDEN", message: "Not authorized, admin access required", details: [] },
     });
   }
+});
+
+test("protect rejects a token whose session has been revoked", async () => {
+  const token = jwt.sign({ id: "user-1", sid: "sess-revoked" }, SECRET);
+  User.findByPk = async () => ({
+    id: "user-1",
+    role: "user",
+    isBlocked: false,
+    passwordChangedAt: null,
+    sessions: [
+      {
+        id: "sess-revoked",
+        deviceLabel: "Chrome on Windows",
+        createdAt: "2026-12-01T10:00:00.000Z",
+        lastActiveAt: "2026-12-01T10:00:00.000Z",
+        revokedAt: "2026-12-01T11:00:00.000Z",
+      },
+    ],
+  });
+
+  const { result } = await quietErrors(() => invoke(protect, { authorization: `Bearer ${token}` }));
+  assert.equal(result.statusCode, 401);
+  assert.deepEqual(result.body, {
+    success: false,
+    error: {
+      code: "UNAUTHORIZED",
+      message: "Session has been revoked, please log in again",
+      details: [],
+    },
+  });
+});
+
+test("protect attaches req.sessionId for an active tracked session", async () => {
+  const nowIso = new Date().toISOString();
+  const user = {
+    id: "user-1",
+    role: "user",
+    isBlocked: false,
+    passwordChangedAt: null,
+    sessions: [
+      {
+        id: "sess-active",
+        deviceLabel: "Chrome on Windows",
+        createdAt: nowIso,
+        lastActiveAt: nowIso,
+        revokedAt: null,
+      },
+    ],
+    save: async () => user,
+  };
+  User.findByPk = async () => user;
+
+  const token = jwt.sign({ id: "user-1", sid: "sess-active" }, SECRET);
+  const { req, result } = await invoke(protect, {
+    authorization: `Bearer ${token}`,
+  });
+
+  assert.equal(result.nextCalls, 1);
+  assert.equal(req.user, user);
+  assert.equal(req.sessionId, "sess-active");
+});
+
+test("getSessions returns only active sessions without exposing tokens or secrets", async () => {
+  const req = {
+    sessionId: "sess-1",
+    user: {
+      id: "user-1",
+      sessions: [
+        {
+          id: "sess-1",
+          deviceLabel: "Chrome on Windows",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          lastActiveAt: "2026-12-01T12:00:00.000Z",
+          revokedAt: null,
+          token: "raw-secret-should-never-leak",
+        },
+        {
+          id: "sess-old",
+          deviceLabel: "Firefox on Linux",
+          createdAt: "2026-11-30T10:00:00.000Z",
+          lastActiveAt: "2026-11-30T11:00:00.000Z",
+          revokedAt: "2026-12-01T09:00:00.000Z",
+        },
+      ],
+    },
+  };
+  const result = { statusCode: 200, body: undefined };
+  const res = {
+    status(code) {
+      result.statusCode = code;
+      return this;
+    },
+    json(body) {
+      result.body = body;
+      return this;
+    },
+  };
+
+  await getSessions(req, res);
+
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body.sessions.length, 1);
+  assert.deepEqual(result.body.sessions[0], {
+    id: "sess-1",
+    deviceLabel: "Chrome on Windows",
+    createdAt: "2026-12-01T10:00:00.000Z",
+    lastActiveAt: "2026-12-01T12:00:00.000Z",
+    isCurrent: true,
+  });
+  assert.equal(JSON.stringify(result.body).includes("raw-secret-should-never-leak"), false);
+});
+
+test("revokeSession enforces ownership and returns 404 for another user's session", async () => {
+  let saved = false;
+  const req = {
+    params: { sessionId: "other-users-session" },
+    sessionId: "sess-1",
+    user: {
+      id: "user-1",
+      sessions: [
+        {
+          id: "sess-1",
+          deviceLabel: "Chrome on Windows",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          lastActiveAt: "2026-12-01T12:00:00.000Z",
+          revokedAt: null,
+        },
+      ],
+      save: async () => {
+        saved = true;
+      },
+    },
+  };
+  let forwardedError = null;
+  const res = {
+    status() {
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+
+  await revokeSession(req, res, (err) => {
+    forwardedError = err;
+  });
+
+  assert.equal(saved, false);
+  assert.equal(forwardedError?.statusCode, 404);
+  assert.equal(forwardedError?.message, "Session not found");
+});
+
+test("revokeSession revokes a non-current session and marks isCurrentSession false", async () => {
+  let savedFields = null;
+  const req = {
+    params: { sessionId: "sess-2" },
+    sessionId: "sess-1",
+    user: {
+      id: "user-1",
+      sessions: [
+        { id: "sess-1", deviceLabel: "Chrome on Windows", revokedAt: null },
+        { id: "sess-2", deviceLabel: "Safari on iOS", revokedAt: null },
+      ],
+      save: async (opts) => {
+        savedFields = opts;
+      },
+    },
+  };
+  const result = { statusCode: 200, body: undefined };
+  const res = {
+    status(code) {
+      result.statusCode = code;
+      return this;
+    },
+    json(body) {
+      result.body = body;
+      return this;
+    },
+  };
+
+  await revokeSession(req, res, () => {});
+
+  assert.equal(result.statusCode, 200);
+  assert.deepEqual(savedFields, { fields: ["sessions"] });
+  assert.equal(result.body.revokedSessionId, "sess-2");
+  assert.equal(result.body.isCurrentSession, false);
+  assert.ok(req.user.sessions.find((s) => s.id === "sess-2").revokedAt);
+});
+
+test("revokeSession revokes the current session and marks isCurrentSession true", async () => {
+  const req = {
+    params: { sessionId: "sess-1" },
+    sessionId: "sess-1",
+    user: {
+      id: "user-1",
+      sessions: [{ id: "sess-1", deviceLabel: "Chrome on Windows", revokedAt: null }],
+      save: async () => {},
+    },
+  };
+  const result = { statusCode: 200, body: undefined };
+  const res = {
+    status(code) {
+      result.statusCode = code;
+      return this;
+    },
+    json(body) {
+      result.body = body;
+      return this;
+    },
+  };
+
+  await revokeSession(req, res, () => {});
+
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.body.revokedSessionId, "sess-1");
+  assert.equal(result.body.isCurrentSession, true);
+  assert.ok(req.user.sessions[0].revokedAt);
 });

@@ -97,7 +97,39 @@ const authenticate = async (authHeader) => {
     }
   }
 
-  return user;
+  if (decoded.sid) {
+    const sessions = Array.isArray(user.sessions) ? user.sessions : [];
+    const activeSession = sessions.find(
+      (session) => session && session.id === decoded.sid && !session.revokedAt,
+    );
+
+    if (!activeSession) {
+      throw new AuthError(
+        401,
+        "Session has been revoked, please log in again",
+        "session_revoked",
+        "UNAUTHORIZED",
+      );
+    }
+
+    const now = Date.now();
+    const lastActiveMs = activeSession.lastActiveAt
+      ? new Date(activeSession.lastActiveAt).getTime()
+      : 0;
+
+    if (
+      typeof user.save === "function" &&
+      (!lastActiveMs || Number.isNaN(lastActiveMs) || now - lastActiveMs > 5 * 60 * 1000)
+    ) {
+      const nowIso = new Date(now).toISOString();
+      user.sessions = sessions.map((session) =>
+        session && session.id === decoded.sid ? { ...session, lastActiveAt: nowIso } : session,
+      );
+      await user.save({ fields: ["sessions"] });
+    }
+  }
+
+  return { user, sessionId: decoded.sid || null };
 };
 
 const respondWithAuthError = (res, error, scope) => {
@@ -118,7 +150,9 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    req.user = await authenticate(authHeader);
+    const { user, sessionId } = await authenticate(authHeader);
+    req.user = user;
+    req.sessionId = sessionId;
     return next();
   } catch (error) {
     return respondWithAuthError(res, error, "protect");
@@ -137,13 +171,14 @@ const optionalProtect = async (req, res, next) => {
   }
 
   try {
-    req.user = await authenticate(authHeader);
+    const { user, sessionId } = await authenticate(authHeader);
+    req.user = user;
+    req.sessionId = sessionId;
     return next();
   } catch (error) {
     return respondWithAuthError(res, error, "optionalProtect");
   }
 };
-
 const admin = (req, res, next) => {
   if (req.user && req.user.role === "admin") {
     return next();

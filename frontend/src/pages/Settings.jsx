@@ -1,5 +1,6 @@
 // frontend/src/pages/Settings.jsx
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   User,
@@ -17,6 +18,9 @@ import {
   Accessibility,
   X,
   ChevronRight,
+  Monitor,
+  RefreshCw,
+  LogOut,
 } from "lucide-react";
 import axios from "axios";
 import Preferences from "../components/Preferences";
@@ -230,7 +234,8 @@ export default function Settings() {
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
   const [avatarRemoving, setAvatarRemoving] = useState(false);
   const [activeSetting, setActiveSetting] = useState("profile");
-  const { user, updateUser, fetchUserProfile } = useAuth();
+  const { user, updateUser, fetchUserProfile, logout } = useAuth();
+  const navigate = useNavigate();
 
   // Mobile state
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -288,6 +293,11 @@ export default function Settings() {
   const [passwordError, setPasswordError] = useState("");
   // eslint-disable-next-line no-unused-vars
   const [pwFocused, setPwFocused] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState("");
+  const [sessionToRevoke, setSessionToRevoke] = useState(null);
+  const [revokingSessionId, setRevokingSessionId] = useState(null);
 
   /* handlers */
   const handleDeleteAccount = async () => {
@@ -431,7 +441,66 @@ export default function Settings() {
       setLoading(false);
     }
   };
+  const formatSessionTime = (isoString) => {
+    if (!isoString) return "Unknown";
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return "Unknown";
+    return date.toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  };
 
+  const fetchSessions = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    setSessionsLoading(true);
+    setSessionsError("");
+    try {
+      const { data } = await axios.get("/api/auth/sessions", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setSessions(Array.isArray(data?.sessions) ? data.sessions : []);
+    } catch (error) {
+      console.error("Failed to fetch active sessions:", error);
+      setSessionsError(getErrorMessage(error, "Failed to load active sessions."));
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const handleRevokeSession = async () => {
+    if (!sessionToRevoke || revokingSessionId) return;
+    const target = sessionToRevoke;
+    setRevokingSessionId(target.id);
+    try {
+      const token = localStorage.getItem("token");
+      const { data } = await axios.delete(`/api/auth/sessions/${target.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setSessionToRevoke(null);
+
+      if (data?.isCurrentSession || target.isCurrent) {
+        toast.success("Current session revoked. You have been signed out.");
+        await logout();
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      setSessions((prev) => prev.filter((s) => s.id !== target.id));
+      toast.success("Session revoked successfully.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to revoke session."));
+    } finally {
+      setRevokingSessionId(null);
+    }
+  };
+
+  useEffect(() => {
+    if (user && (activeSetting === "password_security" || mobileModalKey === "password_security")) {
+      fetchSessions();
+    }
+  }, [user, activeSetting, mobileModalKey]);
   useEffect(() => {
     if (user)
       setFormData({
@@ -1020,6 +1089,90 @@ export default function Settings() {
           </button>
         </div>
       </div>
+      {/* ── Active Sessions & Devices ── */}
+      <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <div>
+            <h3 className="text-lg font-extrabold tracking-tight text-main">
+              Active Sessions &amp; Devices
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-muted sm:text-[13px]">
+              Review devices signed in to your account and revoke any session you do not recognize.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchSessions}
+            disabled={sessionsLoading}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-canvas-alt px-3.5 text-xs font-bold text-main transition hover:border-[#3867D6]/40 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${sessionsLoading ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+        </div>
+
+        <div className="space-y-3 p-5 sm:p-6">
+          {sessionsLoading ? (
+            <div className="py-6 text-center text-sm text-muted">Loading active sessions...</div>
+          ) : sessionsError ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-red-300/60 bg-red-50/50 p-4 text-center dark:border-red-900/50 dark:bg-red-950/20">
+              <p className="text-sm text-red-600 dark:text-red-400">{sessionsError}</p>
+              <button
+                type="button"
+                onClick={fetchSessions}
+                className="rounded-lg bg-[#3867D6] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#315BC0]"
+              >
+                Retry
+              </button>
+            </div>
+          ) : sessions.length === 0 ? (
+            <div className="rounded-xl border border-border bg-canvas-alt p-5 text-center text-sm text-muted">
+              No active sessions found. Sign in again to track this device.
+            </div>
+          ) : (
+            sessions.map((session) => (
+              <div
+                key={session.id}
+                className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-canvas-alt px-4 py-4 sm:flex-row sm:items-center sm:px-5"
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[#3867D6]/10 text-[#3867D6] dark:text-[#7FA7FF]">
+                    <Monitor className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-main">
+                        {session.deviceLabel || "Unknown device"}
+                      </span>
+                      {session.isCurrent && (
+                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                          Current session
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-muted">
+                      Last active: {formatSessionTime(session.lastActiveAt)}
+                    </p>
+                    <p className="text-[11px] text-muted/80">
+                      Signed in: {formatSessionTime(session.createdAt)}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSessionToRevoke(session)}
+                  disabled={revokingSessionId === session.id}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 self-start rounded-xl border border-red-300 bg-red-50 px-3.5 text-xs font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-50 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60 sm:self-center"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Revoke
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
     </div>
   );
 
@@ -1554,6 +1707,46 @@ export default function Settings() {
             >
               Ok
             </button>
+          </div>
+        </div>
+      )}
+      {/* ── REVOKE SESSION CONFIRMATION POPUP ── */}
+      {sessionToRevoke && (
+        <div className="fixed inset-0 z-[240] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm ui-overlay-motion">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl">
+            <h2 className="text-lg font-extrabold text-main">Revoke active session?</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Device:{" "}
+              <span className="font-semibold text-main">
+                {sessionToRevoke.deviceLabel || "Unknown device"}
+              </span>
+              <br />
+              Last active: {formatSessionTime(sessionToRevoke.lastActiveAt)}
+            </p>
+            {sessionToRevoke.isCurrent && (
+              <p className="mt-3 rounded-xl border border-amber-300/60 bg-amber-50/70 px-3.5 py-2.5 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
+                This is your current session. Revoking it will sign you out immediately on this
+                device.
+              </p>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSessionToRevoke(null)}
+                disabled={Boolean(revokingSessionId)}
+                className="h-10 rounded-xl border border-border bg-card px-4 text-sm font-bold text-main hover:bg-canvas-alt disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleRevokeSession}
+                disabled={Boolean(revokingSessionId)}
+                className="h-10 rounded-xl bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {revokingSessionId ? "Revoking..." : "Revoke Session"}
+              </button>
+            </div>
           </div>
         </div>
       )}
