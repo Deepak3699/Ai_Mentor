@@ -434,24 +434,221 @@ const CoursesPage = () => {
       </Helmet>
 
       <main className="courses-modern-page min-h-full bg-canvas-alt pb-24">
-        <section className="border-b border-border bg-card">
-          <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-2xl">
-                <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-bold text-[#3867D6]">
+        {/* ── Unified hero: intro + tabs/search/filters + robot (#255) ── */}
+        <section className="relative z-30 bg-gradient-to-br from-[#0B1A3A] via-[#13306B] to-[#0B1A3A]">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#3867D6]/30 blur-3xl" />
+            <div className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full bg-cyan-400/15 blur-3xl" />
+          </div>
+          <div className="relative mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-8">
+            <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="min-w-0">
+                <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-blue-100 backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5" /> Your learning space
                 </span>
-                <h1 className="text-3xl font-extrabold tracking-tight text-main sm:text-4xl">
+                <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
                   Keep learning, {user?.firstName || user?.name?.split(" ")[0] || "Learner"}
                 </h1>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
+                <p className="mt-3 max-w-xl text-sm leading-6 text-blue-100/80 sm:text-base">
                   Continue enrolled courses, monitor activity, or discover the next skill to add to
                   your journey.
                 </p>
+
+                {/* Tabs + search + filters (same state & handlers as before) */}
+                <div className="courses-hero-controls relative z-20 mt-6 flex flex-col gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 shadow-xl backdrop-blur-xl lg:flex-row lg:items-center">
+                  <div className="flex rounded-xl bg-canvas-alt p-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("my-courses")}
+                      className={`flex-1 rounded-lg px-4 py-2 text-sm font-bold transition lg:flex-none ${activeTab === "my-courses" ? "bg-card text-[#3867D6] shadow-sm" : "text-muted hover:text-main"}`}
+                    >
+                      My Courses
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("explore")}
+                      className={`flex-1 rounded-lg px-4 py-2 text-sm font-bold transition lg:flex-none ${activeTab === "explore" ? "bg-card text-[#3867D6] shadow-sm" : "text-muted hover:text-main"}`}
+                    >
+                      Explore
+                    </button>
+                  </div>
+
+                  <div className="relative min-w-0 flex-1 lg:max-w-lg">
+                    <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                    <input
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      placeholder="Search courses or skills"
+                      className="h-11 w-full rounded-xl border border-border bg-canvas pl-11 pr-4 text-sm text-main outline-none transition placeholder:text-muted focus:border-[#3867D6] focus:ring-4 focus:ring-blue-500/10"
+                    />
+                  </div>
+
+                  <div ref={filterRef} className="relative flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters((open) => !open)}
+                      className={`relative inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition ${showFilters || activeFilterCount ? "border-[#3867D6] bg-blue-500/10 text-[#3867D6]" : "border-border bg-card text-main hover:border-[#3867D6]/50"}`}
+                      aria-expanded={showFilters}
+                      aria-controls="course-filter-panel"
+                    >
+                      <SlidersHorizontal className="h-4 w-4" /> Filters
+                      {activeFilterCount > 0 && (
+                        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#3867D6] px-1 text-[10px] text-white">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                      <ChevronDown
+                        className={`h-4 w-4 transition ${showFilters ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowReportModal(true)}
+                      className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-card text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-500"
+                      aria-label="Report an issue"
+                    >
+                      <AlertTriangle className="h-4 w-4" />
+                    </button>
+
+                    {showFilters && (
+                      <>
+                        <button
+                          type="button"
+                          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm lg:hidden ui-overlay-motion"
+                          onClick={() => setShowFilters(false)}
+                          aria-label="Close filters"
+                        />
+                        <aside
+                          id="course-filter-panel"
+                          className="fixed inset-x-3 bottom-3 z-50 max-h-[78dvh] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl lg:absolute lg:inset-auto lg:right-0 lg:top-[calc(100%+0.75rem)] lg:w-[430px]"
+                          aria-label="Course filters"
+                          data-motion-surface
+                        >
+                          <div className="mb-5 flex items-center justify-between">
+                            <div>
+                              <p className="text-base font-extrabold text-main">Filter courses</p>
+                              <p className="mt-1 text-xs text-muted">
+                                Narrow results without leaving the page.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowFilters(false)}
+                              className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-canvas-alt hover:text-main"
+                              aria-label="Close filters"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                          <div className="space-y-5">
+                            <div>
+                              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
+                                Category
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                <FilterChoice
+                                  active={filters.category.length === 0}
+                                  onClick={() =>
+                                    setFilters((current) => ({ ...current, category: [] }))
+                                  }
+                                >
+                                  All
+                                </FilterChoice>
+                                {availableCategories.map((category) => (
+                                  <FilterChoice
+                                    key={category}
+                                    active={filters.category.includes(category)}
+                                    onClick={() => toggleFilter("category", category)}
+                                  >
+                                    {category}
+                                  </FilterChoice>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
+                                Level
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                <FilterChoice
+                                  active={filters.level.length === 0}
+                                  onClick={() =>
+                                    setFilters((current) => ({ ...current, level: [] }))
+                                  }
+                                >
+                                  Any level
+                                </FilterChoice>
+                                {availableLevels.map((level) => (
+                                  <FilterChoice
+                                    key={level}
+                                    active={filters.level.includes(level)}
+                                    onClick={() => toggleFilter("level", level)}
+                                  >
+                                    {level}
+                                  </FilterChoice>
+                                ))}
+                              </div>
+                            </div>
+                            <div>
+                              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
+                                Pricing
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                <FilterChoice
+                                  active={filters.price.length === 0}
+                                  onClick={() =>
+                                    setFilters((current) => ({ ...current, price: [] }))
+                                  }
+                                >
+                                  Any price
+                                </FilterChoice>
+                                {["Free", "Paid"].map((price) => (
+                                  <FilterChoice
+                                    key={price}
+                                    active={filters.price.includes(price)}
+                                    onClick={() => toggleFilter("price", price)}
+                                  >
+                                    {price}
+                                  </FilterChoice>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-6 flex gap-3 border-t border-border pt-4">
+                            <button
+                              type="button"
+                              onClick={() => setFilters({ category: [], level: [], price: [] })}
+                              className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-main hover:bg-canvas-alt"
+                            >
+                              Reset
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowFilters(false)}
+                              className={`${BLUE_BUTTON} flex-1`}
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        </aside>
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
-              <button type="button" onClick={() => setActiveTab("explore")} className={BLUE_BUTTON}>
-                Explore courses <ArrowRight className="h-4 w-4" />
-              </button>
+
+              <div className="hidden flex-col items-center text-center lg:flex">
+                <img
+                  src="/AI_Tutor_New_UI/Courses_Page/ai_robot_banner.png"
+                  alt="AI mentor robot"
+                  className="h-56 w-auto object-contain drop-shadow-2xl"
+                  loading="lazy"
+                />
+                <p className="mt-2 text-2xl font-extrabold leading-tight text-white">
+                  Better Skills
+                  <span className="block text-cyan-300">Brighter Future</span>
+                </p>
+              </div>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -463,194 +660,19 @@ const CoursesPage = () => {
               ].map(([label, value, StatIcon]) => (
                 <div
                   key={label}
-                  className="rounded-2xl border border-border bg-canvas px-4 py-4 shadow-sm"
+                  className="rounded-2xl border border-white/15 bg-white/10 px-4 py-4 backdrop-blur-md"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-500/10 text-[#3867D6]">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 text-white">
                       {React.createElement(StatIcon, { className: "h-5 w-5" })}
                     </span>
                     <div>
-                      <p className="text-xl font-extrabold text-main">{value}</p>
-                      <p className="text-xs font-semibold text-muted">{label}</p>
+                      <p className="text-xl font-extrabold text-white">{value}</p>
+                      <p className="text-xs font-semibold text-blue-100/80">{label}</p>
                     </div>
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-[1500px] flex-col gap-3 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
-            <div className="flex rounded-xl bg-canvas-alt p-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab("my-courses")}
-                className={`flex-1 rounded-lg px-4 py-2 text-sm font-bold transition lg:flex-none ${activeTab === "my-courses" ? "bg-card text-[#3867D6] shadow-sm" : "text-muted hover:text-main"}`}
-              >
-                My Courses
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("explore")}
-                className={`flex-1 rounded-lg px-4 py-2 text-sm font-bold transition lg:flex-none ${activeTab === "explore" ? "bg-card text-[#3867D6] shadow-sm" : "text-muted hover:text-main"}`}
-              >
-                Explore
-              </button>
-            </div>
-
-            <div className="relative min-w-0 flex-1 lg:max-w-lg">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search courses or skills"
-                className="h-11 w-full rounded-xl border border-border bg-canvas pl-11 pr-4 text-sm text-main outline-none transition placeholder:text-muted focus:border-[#3867D6] focus:ring-4 focus:ring-blue-500/10"
-              />
-            </div>
-
-            <div ref={filterRef} className="relative flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowFilters((open) => !open)}
-                className={`relative inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition ${showFilters || activeFilterCount ? "border-[#3867D6] bg-blue-500/10 text-[#3867D6]" : "border-border bg-card text-main hover:border-[#3867D6]/50"}`}
-                aria-expanded={showFilters}
-                aria-controls="course-filter-panel"
-              >
-                <SlidersHorizontal className="h-4 w-4" /> Filters
-                {activeFilterCount > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#3867D6] px-1 text-[10px] text-white">
-                    {activeFilterCount}
-                  </span>
-                )}
-                <ChevronDown className={`h-4 w-4 transition ${showFilters ? "rotate-180" : ""}`} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowReportModal(true)}
-                className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-card text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-500"
-                aria-label="Report an issue"
-              >
-                <AlertTriangle className="h-4 w-4" />
-              </button>
-
-              {showFilters && (
-                <>
-                  <button
-                    type="button"
-                    className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm lg:hidden ui-overlay-motion"
-                    onClick={() => setShowFilters(false)}
-                    aria-label="Close filters"
-                  />
-                  <aside
-                    id="course-filter-panel"
-                    className="fixed inset-x-3 bottom-3 z-50 max-h-[78dvh] overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl lg:absolute lg:inset-auto lg:right-0 lg:top-[calc(100%+0.75rem)] lg:w-[430px]"
-                    aria-label="Course filters"
-                    data-motion-surface
-                  >
-                    <div className="mb-5 flex items-center justify-between">
-                      <div>
-                        <p className="text-base font-extrabold text-main">Filter courses</p>
-                        <p className="mt-1 text-xs text-muted">
-                          Narrow results without leaving the page.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowFilters(false)}
-                        className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-canvas-alt hover:text-main"
-                        aria-label="Close filters"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="space-y-5">
-                      <div>
-                        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
-                          Category
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <FilterChoice
-                            active={filters.category.length === 0}
-                            onClick={() => setFilters((current) => ({ ...current, category: [] }))}
-                          >
-                            All
-                          </FilterChoice>
-                          {availableCategories.map((category) => (
-                            <FilterChoice
-                              key={category}
-                              active={filters.category.includes(category)}
-                              onClick={() => toggleFilter("category", category)}
-                            >
-                              {category}
-                            </FilterChoice>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
-                          Level
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <FilterChoice
-                            active={filters.level.length === 0}
-                            onClick={() => setFilters((current) => ({ ...current, level: [] }))}
-                          >
-                            Any level
-                          </FilterChoice>
-                          {availableLevels.map((level) => (
-                            <FilterChoice
-                              key={level}
-                              active={filters.level.includes(level)}
-                              onClick={() => toggleFilter("level", level)}
-                            >
-                              {level}
-                            </FilterChoice>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-muted">
-                          Pricing
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <FilterChoice
-                            active={filters.price.length === 0}
-                            onClick={() => setFilters((current) => ({ ...current, price: [] }))}
-                          >
-                            Any price
-                          </FilterChoice>
-                          {["Free", "Paid"].map((price) => (
-                            <FilterChoice
-                              key={price}
-                              active={filters.price.includes(price)}
-                              onClick={() => toggleFilter("price", price)}
-                            >
-                              {price}
-                            </FilterChoice>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-6 flex gap-3 border-t border-border pt-4">
-                      <button
-                        type="button"
-                        onClick={() => setFilters({ category: [], level: [], price: [] })}
-                        className="flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-bold text-main hover:bg-canvas-alt"
-                      >
-                        Reset
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowFilters(false)}
-                        className={`${BLUE_BUTTON} flex-1`}
-                      >
-                        Apply
-                      </button>
-                    </div>
-                  </aside>
-                </>
-              )}
             </div>
           </div>
         </section>
