@@ -22,9 +22,20 @@ export const callApi = async (path, options = {}) => {
     data = null;
   }
 
-  if (!response.ok) {
-    throw new Error(data?.message || `Request failed with status ${response.status}`);
+ if (!response.ok) {
+  const message =
+    response.status === 401
+      ? "Your session has expired. Please log in again."
+      : data?.message || `Request failed with status ${response.status}`;
+
+  const error = new Error(message);
+  error.status = response.status;
+
+  if (response.status === 401) {
+    window.dispatchEvent(new CustomEvent("admin-session-expired"));
   }
 
+  throw error;
+}
   return data;
 };
