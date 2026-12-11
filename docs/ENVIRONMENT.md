@@ -143,7 +143,7 @@ The default student backend URL is:
 | `DB_POOL_ACQUIRE`             | Connection acquisition timeout                                                                         | Optional                                        |
 | `DB_POOL_IDLE`                | Idle connection timeout                                                                                | Optional                                        |
 | `AI_SERVICE_URL`              | AI service URL for syllabus generation                                                                 | Required for syllabus feature                   |
-| `AI_SERVICE_KEY`              | Key sent by Admin Backend in the `x-service-key` header; the AI Service currently does not validate it | Required by Admin Backend for syllabus requests |
+| `AI_SERVICE_KEY`              | Shared key sent in the `x-service-key` header and validated by the AI Service for protected requests; a non-placeholder value is also required when RAG is enabled | Required by Admin Backend for syllabus requests |
 | `SYLLABUS_SERVICE_TIMEOUT_MS` | Syllabus request timeout                                                                               | Optional                                        |
 | `SUPER_ADMIN_NAME`            | Super Admin display name                                                                               | Required when seeding                           |
 | `SUPER_ADMIN_EMAIL`           | Super Admin email                                                                                      | Required when seeding                           |
