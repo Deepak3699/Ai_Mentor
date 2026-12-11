@@ -31,6 +31,7 @@ function AdminSidebar({
   onMobileClose,
   collapsed = false,
   onToggleCollapsed,
+  confirmNavigation,
 }) {
   const navigate = useNavigate();
   const user = useMemo(() => {
@@ -104,6 +105,8 @@ function AdminSidebar({
                   key={id}
                   type="button"
                   onClick={() => {
+                    if (id !== page && !confirmNavigation()) return;
+
                     onPageChange(id);
                     navigate(`/${id}`);
                     onMobileClose?.();
@@ -156,6 +159,8 @@ function AdminSidebar({
               {!collapsed && (
                 <button
                   onClick={() => {
+                    if (page !== "settings" && !confirmNavigation()) return;
+
                     navigate("/settings");
                     onPageChange("settings");
                   }}

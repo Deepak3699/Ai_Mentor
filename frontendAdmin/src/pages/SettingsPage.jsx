@@ -3,7 +3,7 @@ import { ShieldAlert, Eye, EyeOff } from "lucide-react";
 import toast from "react-hot-toast";
 import axios from "axios";
 
-const SettingsPage = () => {
+const SettingsPage = ({ setIsFormDirty = () => {} }) => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -104,7 +104,10 @@ const SettingsPage = () => {
                 <input
                   type={showCurrentPassword ? "text" : "password"}
                   value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    setIsFormDirty(true);
+                  }}
                   placeholder="Enter current password"
                   className="w-full px-4 py-2.5 pr-11 bg-canvas border border-border rounded-xl text-sm focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all outline-none"
                   required
@@ -133,7 +136,10 @@ const SettingsPage = () => {
                 <input
                   type={showNewPassword ? "text" : "password"}
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    setIsFormDirty(true);
+                  }}
                   placeholder="Enter new password"
                   className="w-full px-4 py-2.5 pr-11 bg-canvas border border-border rounded-xl text-sm focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all outline-none"
                   required
@@ -158,7 +164,10 @@ const SettingsPage = () => {
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setIsFormDirty(true);
+                  }}
                   placeholder="Confirm new password"
                   className="w-full px-4 py-2.5 pr-11 bg-canvas border border-border rounded-xl text-sm focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all outline-none"
                   required
