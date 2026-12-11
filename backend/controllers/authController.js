@@ -9,6 +9,7 @@ import {
   AppError,
   BadRequestError,
   ConflictError,
+  NotFoundError,
   UnauthorizedError,
   ForbiddenError,
   forwardError,
@@ -38,8 +39,49 @@ if (process.env.NODE_ENV !== "test") {
   }
 }
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
+const MAX_ACTIVE_SESSIONS = 20;
+
+const parseDeviceLabel = (userAgent = "") => {
+  if (!userAgent || typeof userAgent !== "string") return "Unknown device";
+
+  let browser = "Browser";
+  if (/Edg\//i.test(userAgent)) browser = "Edge";
+  else if (/Chrome\//i.test(userAgent) && !/Chromium/i.test(userAgent)) browser = "Chrome";
+  else if (/Firefox\//i.test(userAgent)) browser = "Firefox";
+  else if (/Safari\//i.test(userAgent) && !/Chrome\//i.test(userAgent)) browser = "Safari";
+
+  let os = "Unknown OS";
+  if (/Windows/i.test(userAgent)) os = "Windows";
+  else if (/iPhone|iPad|iOS/i.test(userAgent)) os = "iOS";
+  else if (/Android/i.test(userAgent)) os = "Android";
+  else if (/Mac OS X|Macintosh/i.test(userAgent)) os = "macOS";
+  else if (/Linux/i.test(userAgent)) os = "Linux";
+
+  return `${browser} on ${os}`;
+};
+
+const createUserSession = async (user, req) => {
+  const sessionId = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const newSession = {
+    id: sessionId,
+    deviceLabel: parseDeviceLabel(req?.headers?.["user-agent"]),
+    createdAt: now,
+    lastActiveAt: now,
+    revokedAt: null,
+  };
+
+  const existingActive = Array.isArray(user.sessions)
+    ? user.sessions.filter((s) => s && !s.revokedAt).slice(0, MAX_ACTIVE_SESSIONS - 1)
+    : [];
+
+  user.sessions = [newSession, ...existingActive];
+  await user.save({ fields: ["sessions"] });
+  return sessionId;
+};
+
+const generateToken = (id, sid) => {
+  return jwt.sign(sid ? { id, sid } : { id }, process.env.JWT_SECRET, {
     expiresIn: "30d",
   });
 };
@@ -64,6 +106,7 @@ const register = async (req, res, next) => {
     });
 
     await ensureProfileCompleteness(user);
+    const sessionId = await createUserSession(user, req);
     res.status(201).json({
       id: user.id,
       firstName: user.firstName,
@@ -78,7 +121,7 @@ const register = async (req, res, next) => {
       hasPassword: !!user.password,
       purchasedCourses: user.purchasedCourses,
       isNewUser: true,
-      token: generateToken(user.id),
+      token: generateToken(user.id, sessionId),
     });
   } catch (error) {
     console.error("Register Error:", error);
@@ -114,6 +157,7 @@ const login = async (req, res, next) => {
 
     if (user && user.password && isMatch) {
       await ensureProfileCompleteness(user);
+      const sessionId = await createUserSession(user, req);
       res.json({
         id: user.id,
         firstName: user.firstName,
@@ -128,7 +172,7 @@ const login = async (req, res, next) => {
         hasPassword: !!user.password,
         purchasedCourses: user.purchasedCourses,
         isNewUser: false,
-        token: generateToken(user.id),
+        token: generateToken(user.id, sessionId),
       });
 
       import("../controllers/notificationController.js")
@@ -282,7 +326,8 @@ const googleLogin = async (req, res, next) => {
       }
     }
 
-    const token = generateToken(user.id);
+    const sessionId = await createUserSession(user, req);
+    const token = generateToken(user.id, sessionId);
 
     res.json({
       id: user.id,
@@ -457,4 +502,61 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-export { register, login, googleLogin, forgotPassword, resetPassword };
+const getSessions = async (req, res) => {
+  const sessions = Array.isArray(req.user?.sessions) ? req.user.sessions : [];
+
+  const activeSessions = sessions
+    .filter((session) => session && !session.revokedAt)
+    .map((session) => ({
+      id: session.id,
+      deviceLabel: session.deviceLabel || "Unknown device",
+      createdAt: session.createdAt,
+      lastActiveAt: session.lastActiveAt || session.createdAt,
+      isCurrent: Boolean(req.sessionId && session.id === req.sessionId),
+    }))
+    .sort((a, b) => new Date(b.lastActiveAt || 0) - new Date(a.lastActiveAt || 0));
+
+  return res.status(200).json({ sessions: activeSessions });
+};
+
+const revokeSession = async (req, res, next) => {
+  const { sessionId } = req.params;
+
+  try {
+    const sessions = Array.isArray(req.user?.sessions) ? req.user.sessions : [];
+    const targetIndex = sessions.findIndex(
+      (session) => session && session.id === sessionId && !session.revokedAt,
+    );
+
+    if (targetIndex === -1) {
+      return forwardError(next, res, new NotFoundError("Session not found"));
+    }
+
+    const updatedSessions = sessions.map((session, idx) =>
+      idx === targetIndex ? { ...session, revokedAt: new Date().toISOString() } : session,
+    );
+
+    req.user.sessions = updatedSessions;
+    await req.user.save({ fields: ["sessions"] });
+
+    return res.status(200).json({
+      message: "Session revoked successfully",
+      revokedSessionId: sessionId,
+      isCurrentSession: Boolean(req.sessionId && sessionId === req.sessionId),
+    });
+  } catch (error) {
+    console.error("Revoke Session Error:", error);
+    return forwardError(
+      next,
+      res,
+      new AppError(
+        "Internal Server Error",
+        500,
+        "INTERNAL_SERVER_ERROR",
+        [],
+        error?.message || "Failed to revoke session",
+      ),
+    );
+  }
+};
+export { register, login, googleLogin, forgotPassword, resetPassword, getSessions, revokeSession };

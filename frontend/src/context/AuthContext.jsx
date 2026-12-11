@@ -3,14 +3,14 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase.js";
 import API_BASE_URL, { apiFetch, SESSION_EXPIRED_EVENT } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const normalizeAvatarUrl = (avatarUrl) => {
   if (!avatarUrl || typeof avatarUrl !== "string") return null;
   if (/^(https?:|data:|blob:)/i.test(avatarUrl)) return avatarUrl;
   return `${API_BASE_URL.replace(/\/$/, "")}/${avatarUrl.replace(/^\//, "")}`;
 };
-import { useNavigate } from "react-router-dom";
-import toast from "react-hot-toast";
 
 const AuthContext = createContext();
 
@@ -26,20 +26,6 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const hasFetchedProfile = useRef(false);
 
-  useEffect(() => {
-    const expireSession = () => {
-      setIsAuthenticated(false);
-      setUser(null);
-      hasFetchedProfile.current = false;
-      if (auth) signOut(auth).catch(console.error);
-      toast.error("Session expired. Please log in again.", {
-        id: "session-expired",
-      });
-      navigate("/login", { replace: true });
-    };
-    window.addEventListener(SESSION_EXPIRED_EVENT, expireSession);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expireSession);
-  }, [navigate]);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
@@ -54,6 +40,48 @@ export const AuthProvider = ({ children }) => {
       return null;
     }
   });
+
+  const clearClientSession = useCallback(() => {
+    hasFetchedProfile.current = false;
+    setIsAuthenticated(false);
+    setUser(null);
+
+    /**
+     * Remove only authentication and user-specific data from localStorage.
+     * Safe device-level preferences (theme, i18nextLng, sidebarCollapsed) are preserved.
+     */
+    const userStorageKeys = [
+      "token",
+      "user",
+      "preferencesSkipped",
+      "streak",
+      "lastLogin",
+      "calendarTasks",
+    ];
+
+    userStorageKeys.forEach((key) => {
+      localStorage.removeItem(key);
+    });
+
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith("course-progress-")) {
+        localStorage.removeItem(key);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const expireSession = () => {
+      clearClientSession();
+      if (auth) signOut(auth).catch(console.error);
+      toast.error("Session expired. Please log in again.", {
+        id: "session-expired",
+      });
+      navigate("/login", { replace: true });
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expireSession);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expireSession);
+  }, [navigate, clearClientSession]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -133,42 +161,7 @@ export const AuthProvider = ({ children }) => {
       console.error("Firebase sign out error:", error);
     }
 
-    hasFetchedProfile.current = false;
-    setIsAuthenticated(false);
-    setUser(null);
-
-    /**
-     * Remove only authentication and user-specific data from localStorage.
-     * Safe device-level preferences (theme, i18nextLng, sidebarCollapsed) are preserved.
-     *
-     * Cleared keys:
-     * - Authentication & Session: "token", "user", "preferencesSkipped"
-     * - User Activity & Cache: "streak", "lastLogin", "calendarTasks"
-     * - Course Progress: Any keys prefixed with "course-progress-"
-     *
-     * Preserved keys:
-     * - Theme: "theme"
-     * - Language: "i18nextLng"
-     * - Sidebar State: "sidebarCollapsed"
-     */
-    const userStorageKeys = [
-      "token",
-      "user",
-      "preferencesSkipped",
-      "streak",
-      "lastLogin",
-      "calendarTasks",
-    ];
-
-    userStorageKeys.forEach((key) => {
-      localStorage.removeItem(key);
-    });
-
-    Object.keys(localStorage).forEach((key) => {
-      if (key.startsWith("course-progress-")) {
-        localStorage.removeItem(key);
-      }
-    });
+    clearClientSession();
   };
 
   const updateUser = (updatedUserData) => {
