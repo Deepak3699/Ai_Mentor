@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   ChevronRight,
@@ -11,6 +11,7 @@ import {
   Users,
   Flag,
   X,
+  LogOut,
 } from "lucide-react";
 import { NAV_ITEMS } from "../../constants/adminNavigation";
 
@@ -33,68 +34,96 @@ function AdminSidebar({
   onToggleCollapsed,
 }) {
   const navigate = useNavigate();
-  const user = useMemo(() => {
-    try {
-      const raw = localStorage.getItem("user");
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }, []);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const displayName = user?.name || user?.email?.split("@")[0] || "Admin";
-  const roleLabel = user?.role || "Admin";
-  const avatarUrl =
-    user?.avatar_url ||
-    `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
+  // Keep mobile drawer expanded even when desktop sidebar is collapsed.
+  const isCompact = collapsed && !mobileOpen;
+
+  const confirmLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setShowLogoutConfirm(false);
+    navigate("/login", { replace: true });
+  };
+
+  const openSettings = () => {
+    onPageChange("settings");
+    navigate("/settings");
+    onMobileClose?.();
+  };
 
   return (
     <>
+      {/* Mobile Overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-md z-60 lg:hidden"
+          className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-md lg:hidden"
           onClick={onMobileClose}
+          aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed lg:fixed top-0 left-0 z-[70] bg-card/70 backdrop-blur-2xl border-r border-border/50 transform transition-all duration-500 ease-out lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        } ${collapsed ? "lg:w-24" : "lg:w-80"} w-80 h-screen overflow-visible flex flex-col`}
+        className={`
+          fixed top-0 left-0 z-[70] h-screen flex flex-col
+          bg-[#0F172A] dark:bg-[#0B1120]
+          border-r border-slate-800/80
+          transition-all duration-300 ease-out
+          lg:translate-x-0
+          ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+          ${isCompact ? "lg:w-24" : "lg:w-80"} w-80
+        `}
       >
+        {/* Collapse Toggle */}
         <button
           onClick={onToggleCollapsed}
-          className="hidden lg:flex absolute -right-5 top-8 w-10 h-10 bg-card border border-border rounded-xl items-center justify-center hover:bg-teal-500 hover:text-white transition-all shadow-xl z-80"
+          className="hidden lg:flex absolute -right-5 top-8 w-10 h-10
+            bg-slate-900 border border-slate-800 rounded-xl
+            items-center justify-center hover:bg-blue-500/20
+            hover:border-blue-500/30 hover:text-blue-400
+            transition-all shadow-xl z-[80]"
           type="button"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           <ChevronRight
-            className={`w-5 h-5 transition-transform duration-500 ${collapsed ? "" : "rotate-180"}`}
+            className={`w-5 h-5 transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
+            strokeWidth={2.5}
           />
         </button>
 
-        <div className="h-16 px-4 flex items-center justify-between border-b border-border/30">
-          {!collapsed && (
-            <div className="flex items-center gap-3">
-              <img src="/upto.png" alt="UptoSkills" className="h-8 w-auto" />
-              <div>
-                <p className="text-sm font-black uppercase tracking-tight text-main">Admin Panel</p>
-                <p className="text-[9px] text-muted uppercase tracking-widest">UptoSkills</p>
-              </div>
-            </div>
-          )}
+        {/* Brand Header */}
+        <div className="h-16 px-4 flex items-center justify-center border-b border-slate-800/50 shrink-0">
+          <Link
+            to="/dashboard"
+            onClick={() => {
+              onPageChange("dashboard");
+              onMobileClose?.();
+            }}
+            className="flex items-center justify-center gap-3"
+          >
+            <img src="/upto.png" alt="UptoSkills" className="h-9 w-auto" />
+            {!isCompact && <span className="text-xl font-bold text-white">UPTOSKILLS</span>}
+          </Link>
+
           <button
             onClick={onMobileClose}
-            className="lg:hidden w-9 h-9 rounded-xl border border-border bg-card"
+            className="lg:hidden ml-auto w-9 h-9 rounded-xl border
+              border-slate-700 bg-slate-900/60 hover:bg-slate-800
+              transition-colors"
             type="button"
+            aria-label="Close sidebar"
           >
-            <X className="w-4 h-4 mx-auto" />
+            <X className="w-4 h-4 mx-auto text-slate-300" />
           </button>
         </div>
 
+        {/* Navigation */}
         <nav
-          className={`mt-4 px-4 flex-1 scrollbar-hide ${collapsed ? "overflow-visible" : "overflow-y-auto"}`}
+          className={`mt-4 px-3 flex-1 scrollbar-hide ${
+            isCompact ? "overflow-visible" : "overflow-y-auto"
+          }`}
         >
-          <div className="space-y-3 pb-6">
+          <div className="space-y-1.5 pb-6">
             {NAV_ITEMS.map(([id, label]) => {
               const Icon = ICONS[id] || LayoutDashboard;
               const active = page === id;
@@ -108,20 +137,57 @@ function AdminSidebar({
                     navigate(`/${id}`);
                     onMobileClose?.();
                   }}
-                  className={`group relative w-full flex items-center px-4 py-4 rounded-3xl cursor-pointer transition-all duration-300 ${
-                    collapsed ? "justify-center" : ""
-                  } ${active ? "bg-teal-500 text-white shadow-xl shadow-teal-500/30" : "text-muted hover:bg-canvas-alt"}`}
+                  className={`
+                    group relative w-full flex items-center gap-3
+                    px-3 py-2.5 rounded-xl text-sm font-medium
+                    transition-all duration-200
+                    ${isCompact ? "justify-center" : "justify-start"}
+                    ${
+                      active
+                        ? "bg-gradient-to-r from-blue-600/35 via-blue-600/15 to-transparent text-white"
+                        : "text-slate-300 hover:text-white hover:bg-slate-800/50"
+                    }
+                  `}
+                  aria-current={active ? "page" : undefined}
+                  title={isCompact ? label : undefined}
                 >
-                  <Icon className={`w-5 h-5 shrink-0 ${active ? "text-white" : "text-main"}`} />
-                  {!collapsed && (
-                    <span
-                      className={`ml-4 text-sm font-black uppercase tracking-tight ${active ? "text-white" : ""}`}
-                    >
-                      {label}
-                    </span>
+                  {/* Active Indicator */}
+                  {active && (
+                    <div
+                      className="absolute left-0 top-1/2 -translate-y-1/2
+                        w-1 h-8 bg-blue-500 rounded-r-full
+                        shadow-[0_0_12px_#3b82f6]"
+                      aria-hidden="true"
+                    />
                   )}
-                  {collapsed && (
-                    <div className="absolute left-full ml-6 px-4 py-2 bg-slate-900 text-white text-[10px] font-black rounded-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-all shadow-2xl z-50 uppercase tracking-widest">
+
+                  {/* Icon Badge */}
+                  <div
+                    className={`
+                      flex-shrink-0 w-9 h-9 rounded-lg
+                      flex items-center justify-center
+                      transition-colors duration-200
+                      ${active ? "bg-white/10" : "bg-slate-800/50 group-hover:bg-slate-700/70"}
+                    `}
+                  >
+                    <Icon
+                      className={`w-5 h-5 ${active ? "text-white" : "text-slate-400"}`}
+                      strokeWidth={2}
+                    />
+                  </div>
+
+                  {/* Navigation Label */}
+                  {!isCompact && <span className="truncate">{label}</span>}
+
+                  {/* Collapsed Tooltip */}
+                  {isCompact && (
+                    <div
+                      className="absolute left-full ml-3 px-3 py-1.5
+                        bg-slate-900 border border-slate-800 rounded-lg
+                        shadow-xl text-white text-sm font-medium
+                        whitespace-nowrap opacity-0 group-hover:opacity-100
+                        pointer-events-none transition-all z-50"
+                    >
                       {label}
                     </div>
                   )}
@@ -131,42 +197,106 @@ function AdminSidebar({
           </div>
         </nav>
 
-        <div className="p-4 border-t border-border/20 bg-card/50 shrink-0">
+        {/* Footer */}
+        <div className="p-3 border-t border-slate-800/50 space-y-3 shrink-0">
+          {/* Super Admin Profile Card */}
           <div
-            className={`cursor-default p-0.5 rounded-4xl bg-linear-to-br from-teal-500/30 via-blue-500/20 to-transparent`}
+            className={`flex items-center gap-3 p-3 bg-slate-900/60
+              rounded-xl border border-slate-800/50
+              ${isCompact ? "flex-col" : ""}`}
           >
             <div
-              className={`bg-card dark:bg-slate-900 rounded-[1.9rem] transition-all duration-300 ${collapsed ? "p-1" : "p-4 flex items-center"}`}
+              className="w-10 h-10 rounded-full bg-orange-500
+              flex items-center justify-center text-white
+              font-bold text-sm flex-shrink-0"
             >
-              <img
-                src={avatarUrl}
-                className={`${collapsed ? "w-12 h-12" : "w-10 h-10"} rounded-[1.2rem] shadow-md border-2 border-white dark:border-slate-800 transition-all`}
-                alt="Avatar"
-              />
-              {!collapsed && (
-                <div className="ml-3 flex-1 min-w-0 text-left">
-                  <div className="text-[11px] font-black text-main truncate uppercase tracking-tight">
-                    {displayName}
-                  </div>
-                  <div className="text-[9px] text-muted font-bold opacity-60 uppercase tracking-widest mt-0.5">
-                    {roleLabel}
-                  </div>
-                </div>
-              )}
-              {!collapsed && (
-                <button
-                  onClick={() => {
-                    navigate("/settings");
-                    onPageChange("settings");
-                  }}
-                >
-                  <Settings className="w-4 h-4 text-muted" />
-                </button>
-              )}
+              SA
+            </div>
+
+            {!isCompact && (
+              <div className="flex-1 min-w-0 text-left">
+                <p className="text-sm font-semibold text-white truncate">SUPER ADMIN</p>
+                <p className="text-xs text-slate-400 truncate">Administrator</p>
+              </div>
+            )}
+
+            <button
+              onClick={openSettings}
+              type="button"
+              className="p-2 text-slate-400 hover:text-white
+                rounded-lg hover:bg-slate-800/50 transition-colors"
+              aria-label="Settings"
+              title="Settings"
+            >
+              <Settings className="w-4 h-4" strokeWidth={2.5} />
+            </button>
+          </div>
+
+          {/* Dedicated Logout Button */}
+          <button
+            onClick={() => setShowLogoutConfirm(true)}
+            type="button"
+            className={`
+              w-full flex items-center gap-2
+              ${isCompact ? "justify-center p-2.5" : "justify-center px-4 py-2.5"}
+              rounded-xl border border-slate-800
+              bg-slate-900/60
+              hover:bg-red-500/10 hover:border-red-500/30
+              text-slate-300 hover:text-red-400
+              font-medium text-sm transition-all duration-200
+            `}
+            aria-label="Logout"
+            title="Logout"
+          >
+            <LogOut className="w-5 h-5" strokeWidth={2.5} />
+            {!isCompact && <span>Logout</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Logout Confirmation Modal */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-[200] flex items-center
+            justify-center bg-black/60 backdrop-blur-sm px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-title"
+        >
+          <div
+            className="bg-card border border-border/50
+            rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center"
+          >
+            <LogOut className="w-10 h-10 text-red-500 mx-auto mb-4" />
+
+            <h3 id="logout-title" className="text-sm font-bold text-main mb-2">
+              Logout
+            </h3>
+
+            <p className="text-xs text-muted mb-6">Are you sure you want to logout?</p>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                type="button"
+                className="flex-1 py-3 rounded-xl text-sm font-medium
+                  border border-border hover:bg-canvas-alt transition-all"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={confirmLogout}
+                type="button"
+                className="flex-1 py-3 rounded-xl text-sm font-medium
+                  bg-red-500 text-white hover:bg-red-600 transition-all"
+              >
+                Logout
+              </button>
             </div>
           </div>
         </div>
-      </aside>
+      )}
     </>
   );
 }
