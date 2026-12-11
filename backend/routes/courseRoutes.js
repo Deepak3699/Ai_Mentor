@@ -12,6 +12,7 @@ import {
   addLessons,
   addModules,
   generateCourseSyllabusWithAI,
+  getRecommendedCourses,
 } from "../controllers/courseController.js";
 import { protect } from "../middleware/authMiddleware.js";
 import { admin } from "../middleware/authMiddleware.js";
@@ -38,7 +39,7 @@ router.route("/").get(getCourses);
 // PROTECTED (KEEP BEFORE :id)
 router.route("/my-courses").get(protect, getMyCourses);
 router.route("/stats/cards").get(protect, getStatsCards);
-
+router.route("/recommendations").get(protect, getRecommendedCourses);
 // COURSE LEARNING
 router.route("/:id/learning").get(protect, getCourseLearningData);
 

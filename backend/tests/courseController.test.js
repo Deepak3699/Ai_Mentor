@@ -20,6 +20,7 @@ const {
   getMyCourses,
   getStatsCards,
   updateLessonVideo,
+  getRecommendedCourses,
 } = await import("../controllers/courseController.js");
 
 const originals = {
@@ -756,4 +757,69 @@ test("updateLessonVideo route middleware blocks unauthenticated and non-admin us
   });
   assert.equal(nonAdminOutcome.state.statusCode, 403);
   assert.equal(adminNext, false);
+});
+test("getRecommendedCourses ranks category matches first, excludes enrolled, and grounds reasons", async () => {
+  let queryOptions;
+  Course.findAll = async (options) => {
+    queryOptions = options;
+    return [
+      course({ id: 1, title: "React Basics", category: "Web", level: "Beginner", rating: 4.2 }),
+      course({ id: 2, title: "Python Intro", category: "AI", level: "Beginner", rating: 4.8 }),
+      course({
+        id: 3,
+        title: "Advanced React",
+        category: "Web",
+        level: "Intermediate",
+        rating: 4.3,
+      }),
+    ];
+  };
+
+  const { state, res } = response();
+  await getRecommendedCourses(
+    {
+      query: { limit: "2" },
+      user: { purchasedCourses: [{ courseId: 1 }] },
+    },
+    res,
+  );
+
+  assert.deepEqual(queryOptions.where, { status: "published" });
+  assert.equal(state.statusCode, 200);
+  assert.equal(state.body.recommendations.length, 2);
+  // Course 1 is excluded (already enrolled); Course 3 matches enrolled "Web" category (+3) > Course 2 (+1 rating)
+  assert.equal(state.body.recommendations[0].id, 3);
+  assert.equal(state.body.recommendations[0].reason, "Matches your interest in Web");
+  assert.equal(state.body.recommendations[1].id, 2);
+  assert.equal(state.body.recommendations[1].reason, "Fits your Beginner learning level");
+});
+
+test("getRecommendedCourses handles cold-start and all-enrolled empty states", async () => {
+  Course.findAll = async () => [
+    course({ id: 1, title: "Course A", category: "Web", level: "Beginner", rating: 4.0 }),
+  ];
+
+  let outcome = response();
+  await getRecommendedCourses({ query: {}, user: { purchasedCourses: [] } }, outcome.res);
+  assert.equal(outcome.state.statusCode, 200);
+  assert.equal(outcome.state.body.recommendations.length, 1);
+  assert.equal(outcome.state.body.recommendations[0].reason, "Beginner-friendly Web course");
+
+  outcome = response();
+  await getRecommendedCourses(
+    { query: {}, user: { purchasedCourses: [{ courseId: 1 }] } },
+    outcome.res,
+  );
+  assert.equal(outcome.state.statusCode, 200);
+  assert.deepEqual(outcome.state.body.recommendations, []);
+});
+
+test("getRecommendedCourses route requires authentication", async () => {
+  const { state, res } = response();
+  let nextCalled = false;
+  await protect({ headers: {} }, res, () => {
+    nextCalled = true;
+  });
+  assert.equal(state.statusCode, 401);
+  assert.equal(nextCalled, false);
 });
