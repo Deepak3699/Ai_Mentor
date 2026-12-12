@@ -14,6 +14,7 @@ import CourseStatusDropdown from "../components/CourseStatusDropdown";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal";
 import CourseBuilderModal from "../components/CourseBuilderModal";
 import { useToast } from "../context/ToastContext";
+import { Link, useSearchParams } from "react-router-dom";
 
 // ─── MultiSelect Dropdown ─────────────────────────────────────────────────────
 function MultiSelectDropdown({ label, options, selected, onChange }) {
@@ -167,7 +168,17 @@ function FilterChip({ label, onRemove }) {
     </span>
   );
 }
-
+//─── Course Link ────────────────────────────────────────────────────────────────
+function CourseLink({ course, className = "" }) {
+  return (
+    <Link
+      to={`/courses/${course.id}`}
+      className={`hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 rounded ${className}`}
+    >
+      {course.title}
+    </Link>
+  );
+}
 // ─── Main Page ────────────────────────────────────────────────────────────────
 function CoursesPage() {
   const { showToast } = useToast();
@@ -208,15 +219,48 @@ function CoursesPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   // ── Search Hooks ──────────────────────────────────────────────────────────
-  const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // ── Search Hooks ──────────────────────────────────────────────────────────
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
 
   // ── Filter state ──────────────────────────────────────────────────────────
-  const [selectedCategories, setSelectedCategories] = useState([]);
-  const [selectedPriceTypes, setSelectedPriceTypes] = useState([]);
-  const [selectedStatuses, setSelectedStatuses] = useState([]);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
+  const [selectedCategories, setSelectedCategories] = useState(() => {
+    const val = searchParams.get("categories");
+    return val ? val.split(",") : [];
+  });
+  const [selectedPriceTypes, setSelectedPriceTypes] = useState(() => {
+    const val = searchParams.get("priceTypes");
+    return val ? val.split(",") : [];
+  });
+  const [selectedStatuses, setSelectedStatuses] = useState(() => {
+    const val = searchParams.get("statuses");
+    return val ? val.split(",") : [];
+  });
+  const [minPrice, setMinPrice] = useState(() => searchParams.get("minPrice") || "");
+  const [maxPrice, setMaxPrice] = useState(() => searchParams.get("maxPrice") || "");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sortBy") || "newest");
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search) next.set("search", search);
+    if (selectedCategories.length) next.set("categories", selectedCategories.join(","));
+    if (selectedPriceTypes.length) next.set("priceTypes", selectedPriceTypes.join(","));
+    if (selectedStatuses.length) next.set("statuses", selectedStatuses.join(","));
+    if (minPrice) next.set("minPrice", minPrice);
+    if (maxPrice) next.set("maxPrice", maxPrice);
+    if (sortBy && sortBy !== "newest") next.set("sortBy", sortBy);
+    setSearchParams(next, { replace: true });
+  }, [
+    search,
+    selectedCategories,
+    selectedPriceTypes,
+    selectedStatuses,
+    minPrice,
+    maxPrice,
+    sortBy,
+    setSearchParams,
+  ]);
 
   // ── Derived option lists from real API data ───────────────────────────────
   const categories = useMemo(
@@ -799,7 +843,7 @@ function CoursesPage() {
                     <div
                       className={`font-semibold text-main group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors ${course.status === "deleted" ? "line-through opacity-70" : ""}`}
                     >
-                      {course.title}
+                      <CourseLink course={course} />
                     </div>
                     <div className="text-muted text-[10px] uppercase tracking-tighter mt-0.5 flex gap-2 items-center">
                       <span>ID: {course.id}</span>
@@ -872,7 +916,7 @@ function CoursesPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-main text-sm leading-tight truncate">
-                    {course.title}
+                    <CourseLink course={course} />
                   </p>
                   <p className="text-muted text-[10px] uppercase tracking-tighter mt-0.5">
                     ID: {course.id}
