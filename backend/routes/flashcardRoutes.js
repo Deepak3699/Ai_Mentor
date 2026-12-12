@@ -1,4 +1,5 @@
 import express from "express";
+import { getAIServiceHeaders } from "../utils/aiService.js";
 import FlashcardDeck from "../models/FlashcardDeck.js";
 import Lesson from "../models/Lesson.js";
 import Module from "../models/Module.js";
@@ -82,7 +83,7 @@ router.post("/", protect, validate(generateFlashcardsSchema), async (req, res) =
 
     const response = await fetch(`${process.env.AI_SERVICE_URL}/generate-flashcards`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAIServiceHeaders() },
       body: JSON.stringify({
         transcript: req.body.transcript,
         count: Number(req.body.count),

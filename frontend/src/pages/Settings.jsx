@@ -14,6 +14,7 @@ import {
   UserX,
   Sparkles,
   ArrowLeft,
+  Accessibility,
   X,
   ChevronRight,
 } from "lucide-react";
@@ -54,6 +55,7 @@ const NAV_KEYS = [
     key: "password_security",
     labelKey: "settings.nav.password_security",
   },
+  { icon: Accessibility, key: "accessibility", labelKey: "Accessibility" },
   { icon: Sparkles, key: "preferences", labelKey: "preferences.nav_title" },
   { icon: Palette, key: "appearance", labelKey: "settings.nav.appearance" },
   { icon: Globe, key: "language", labelKey: "settings.nav.language" },
@@ -222,7 +224,7 @@ function MobileModal({ open, onBack, onClose, title, children }) {
 export default function Settings() {
   const { t } = useTranslation();
   const [originalNotifications, setOriginalNotifications] = useState(null);
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accessibilitySettings, setAccessibilitySettings } = useTheme();
   const [contactForm, setContactForm] = useState({ subject: "", message: "" });
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
@@ -251,8 +253,24 @@ export default function Settings() {
     security: { twoFactorAuth: false, loginAlerts: true },
     appearance: { theme: "light", language: "en" },
   });
+
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  useEffect(() => {
+    localStorage.setItem("accessibilityPreferences", JSON.stringify(accessibilitySettings));
+  }, [accessibilitySettings]);
+
+  useEffect(() => {
+    document.documentElement.dataset.reducedMotion = accessibilitySettings.reducedMotion
+      ? "true"
+      : "false";
+
+    document.documentElement.dataset.textScale = accessibilitySettings.textScale;
+
+    document.documentElement.dataset.highContrast = accessibilitySettings.highContrast
+      ? "true"
+      : "false";
+  }, [accessibilitySettings]);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [profilepopup, setProfilePopup] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -1057,6 +1075,96 @@ export default function Settings() {
     </div>
   );
 
+  const AccessibilityPanel = () => (
+    <div className="w-full">
+      <div className="hidden lg:block mb-8">
+        <h1 className="text-2xl font-extrabold tracking-tight text-main mb-2">Accessibility</h1>
+        <p className="text-sm leading-6 text-muted">
+          Customize how you view and interact with the application.
+        </p>
+      </div>
+
+      <div className="max-w-5xl rounded-2xl border border-border bg-card shadow-sm p-5 sm:p-6 space-y-6">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 className="font-bold text-main">Reduced Motion</h3>
+            <p className="text-sm text-muted">Reduce animations and transitions.</p>
+          </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={accessibilitySettings.reducedMotion}
+              onChange={(e) =>
+                setAccessibilitySettings((prev) => ({
+                  ...prev,
+                  reducedMotion: e.target.checked,
+                }))
+              }
+              aria-label="Enable reduced motion"
+            />
+            <span className="text-sm text-main">Enable reduced motion</span>
+          </label>
+        </div>
+
+        <div>
+          <label htmlFor="text-scale" className="block font-bold text-main mb-2">
+            Text Size
+          </label>
+          <select
+            id="text-scale"
+            value={accessibilitySettings.textScale}
+            onChange={(e) =>
+              setAccessibilitySettings((prev) => ({
+                ...prev,
+                textScale: e.target.value,
+              }))
+            }
+            className="w-full rounded-lg border border-border bg-card text-main p-3"
+          >
+            <option value="normal">Normal</option>
+            <option value="large">Large</option>
+            <option value="extra-large">Extra Large</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h3 className="font-bold text-main">High Contrast</h3>
+            <p className="text-sm text-muted">Increase contrast for better readability.</p>
+          </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={accessibilitySettings.highContrast}
+              onChange={(e) =>
+                setAccessibilitySettings((prev) => ({
+                  ...prev,
+                  highContrast: e.target.checked,
+                }))
+              }
+              aria-label="Enable high contrast"
+            />
+            <span className="text-sm text-main">Enable high contrast</span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            setAccessibilitySettings({
+              reducedMotion: false,
+              textScale: "normal",
+              highContrast: false,
+            })
+          }
+          className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-main hover:bg-canvas-alt"
+        >
+          Reset to Default
+        </button>
+      </div>
+    </div>
+  );
+
   const LanguagePanel = () => (
     <div className="w-full">
       <div className="hidden lg:block mb-8">
@@ -1212,6 +1320,9 @@ export default function Settings() {
 
       case "appearance":
         return AppearancePanel();
+
+      case "accessibility":
+        return AccessibilityPanel();
 
       case "language":
         return LanguagePanel();

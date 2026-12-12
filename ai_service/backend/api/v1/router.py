@@ -8,6 +8,8 @@ from backend.api.v1.endpoints.code import router as code_router
 from backend.api.v1.endpoints.lessons import router as lessons_router
 from backend.api.v1.endpoints.jobs import router as jobs_router
 from backend.api.v1.endpoints.assistant import router as assistant_router
+from backend.api.v1.endpoints.summary import router as summary_router
+from backend.api.v1.endpoints.chunking import router as chunking_router
 
 api_v1_router = APIRouter()
 
@@ -20,3 +22,5 @@ api_v1_router.include_router(code_router)
 api_v1_router.include_router(lessons_router)
 api_v1_router.include_router(jobs_router)
 api_v1_router.include_router(assistant_router)
+api_v1_router.include_router(summary_router)
+api_v1_router.include_router(chunking_router)

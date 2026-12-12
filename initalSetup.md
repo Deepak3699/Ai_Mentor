@@ -272,14 +272,39 @@ VITE_API_BASE_URL=http://localhost:5001
 
 ### 5.5 `ai_service/backend/.env`
 
-| Variable                                                               | Requirement                | Behavior when missing                                               |
-| ---------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
-| `GEMINI_API_KEY`                                                       | Required                   | `npm run setup` and `npm run setup:ai` stop with a clear error      |
-| `GROQ_API_KEY`                                                         | Optional                   | Groq fallback is disabled; Gemini remains available                 |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional as a complete set | Cloud delivery is disabled and the supported local fallback is used |
-| `DID_API_KEY`, `DID_SOURCE_URL`                                        | Optional                   | D-ID rendering is skipped and FFmpeg fallback is used               |
+| Variable                   | Service                         | Requirement                                                        | Default / example                       | Secret? | Purpose                                    |
+| -------------------------- | ------------------------------- | ------------------------------------------------------------------ | --------------------------------------- | ------- | ------------------------------------------ |
+| `GEMINI_API_KEY`           | AI Service                      | Required                                                           | No default                              | Yes     | Required Gemini provider credential        |
+| `GEMINI_MODEL`             | AI Service                      | Optional                                                           | `gemini-2.5-flash`                      | No      | Main Gemini model                          |
+| `GEMINI_EXPLAIN_MODEL`     | AI Service                      | Optional                                                           | `gemini-3.8-flash`                      | No      | Explanation model                          |
+| `GROQ_API_KEY`             | AI Service                      | Optional                                                           | Not set                                 | Yes     | Enables Groq provider when configured      |
+| `GROQ_MODEL`               | AI Service                      | Optional                                                           | `llama-3.3-70b-versatile`               | No      | Groq main model                            |
+| `GROQ_EXPLAIN_MODEL`       | AI Service                      | Optional                                                           | `openai/gpt-oss-120b` in runtime config | No      | Groq explanation model                     |
+| `CLOUDINARY_CLOUD_NAME`    | AI Service                      | Optional as a complete set                                         | Not set                                 | No      | Cloudinary account name                    |
+| `CLOUDINARY_API_KEY`       | AI Service                      | Optional as a complete set                                         | Not set                                 | Yes     | Cloudinary credential                      |
+| `CLOUDINARY_API_SECRET`    | AI Service                      | Optional as a complete set                                         | Not set                                 | Yes     | Cloudinary credential                      |
+| `DID_API_KEY`              | AI Service                      | Optional                                                           | Not set                                 | Yes     | D-ID API credential                        |
+| `DID_API_URL`              | AI Service                      | Optional                                                           | `https://api.d-id.com`                  | No      | D-ID API endpoint                          |
+| `DID_SOURCE_URL`           | AI Service                      | Optional                                                           | Not set                                 | No      | Public source image URL                    |
+| `AI_SERVICE_KEY`           | AI Service, User API, Admin API | Required for authenticated calls; non-placeholder when RAG enabled | Placeholder only in examples            | Yes     | Shared internal service authentication key |
+| `RAG_ENABLED`              | AI Service                      | Optional                                                           | `false`                                 | No      | Enables RAG                                |
+| `RAG_EMBEDDING_MODEL`      | AI Service                      | Optional                                                           | `text-embedding-004`                    | No      | Embedding model                            |
+| `RAG_EMBEDDING_DIMENSIONS` | AI Service                      | Optional                                                           | `768`                                   | No      | Embedding vector dimensions                |
+| `RAG_EMBEDDING_BATCH_SIZE` | AI Service                      | Optional                                                           | `32`                                    | No      | Embedding batch size                       |
+| `RAG_TOP_K`                | AI Service                      | Optional                                                           | `4`                                     | No      | Requested retrieval result count           |
+| `RAG_MAX_TOP_K`            | AI Service                      | Optional                                                           | `10`                                    | No      | Maximum retrieval result count             |
+| `RAG_SIMILARITY_THRESHOLD` | AI Service                      | Optional                                                           | `0.7`                                   | No      | Minimum similarity threshold               |
+| `RAG_CHUNK_SIZE`           | AI Service                      | Optional                                                           | `1000`                                  | No      | Document chunk size                        |
+| `RAG_CHUNK_OVERLAP`        | AI Service                      | Optional                                                           | `200`                                   | No      | Overlap between chunks                     |
+| `RAG_MAX_CONTEXT_SIZE`     | AI Service                      | Optional                                                           | `4000`                                  | No      | Maximum assembled context size             |
+| `RAG_MAX_UPLOAD_BYTES`     | AI Service                      | Optional                                                           | `10485760`                              | No      | Maximum RAG upload size in bytes           |
 
-The setup commands report only variable names and `<configured>` markers. Secret values are never printed, and existing `.env` files are never overwritten.
+RAG-specific numeric validation runs only when `RAG_ENABLED` is enabled.
+The shared `AI_SERVICE_KEY` must match across the AI Service and calling
+services. Do not use the placeholder values as real credentials.
+
+For exact validation rules, startup errors, and least-privilege database
+guidance, see [RAG and AI Service Configuration](docs/rag/CONFIGURATION.md).
 
 ## 6. Install dependencies
 

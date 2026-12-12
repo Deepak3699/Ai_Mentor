@@ -130,6 +130,10 @@ export function validateEnv() {
   const missing = [];
   const placeholders = [];
 
+  if (!process.env.AI_SERVICE_KEY?.trim()) {
+    console.warn("⚠ AI_SERVICE_KEY is not configured. AI service requests may fail.");
+  }
+
   for (const { key, hint, group, disableFlag } of REQUIRED_ENV_VARS) {
     // Skip optional integrations that have been explicitly disabled
     if (disableFlag && process.env[disableFlag] === "true") continue;

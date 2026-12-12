@@ -44,4 +44,20 @@ export const explainCodeSchema = z.object({
   mode: z.enum(["explain", "debug", "optimize"]),
 });
 
-export { chatSchema, chatRequestSchema } from "./chatSchema.js";
+export const chunkTextSchema = z.object({
+  text: z.string().trim().min(1, "Text is required").max(20000),
+  course: z.string().trim().min(1).max(100).optional(),
+  module: z.string().trim().min(1).max(100).optional(),
+  lesson: z.string().trim().min(1).max(100).optional(),
+  page_range: z
+    .tuple([z.number().int().positive(), z.number().int().positive()])
+    .refine(([start, end]) => start <= end, "Page range must be ordered")
+    .optional(),
+});
+
+export {
+  chatSchema,
+  chatRequestSchema,
+  optionalCourseIdSchema,
+  assistantContextQuerySchema,
+} from "./chatSchema.js";

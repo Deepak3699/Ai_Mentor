@@ -1,3 +1,5 @@
+import logging
+
 from uvicorn import Config
 from uvicorn.server import Server
 
