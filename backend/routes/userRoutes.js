@@ -2,7 +2,7 @@
 import express from "express";
 import multer from "multer";
 import path from "path";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, admin } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validate.js";
 import {
   updateProfileSchema,
@@ -108,7 +108,7 @@ router
   .get(protect, getUserSettings)
   .put(protect, validate(updateSettingsSchema), updateUserSettings);
 
-router.post("/remove-course", protect, validate(removeCourseSchema), removePurchasedCourse);
+router.post("/remove-course", protect, admin, validate(removeCourseSchema), removePurchasedCourse);
 
 router.delete("/delete-account", protect, deleteAccount);
 
