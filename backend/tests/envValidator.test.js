@@ -34,6 +34,17 @@ async function run(overrides = {}, nodeEnv = "production") {
     "DISABLE_EMAIL",
     "DISABLE_STRIPE",
     "DISABLE_RAZORPAY",
+    "AUTH_LOGIN_RATE_LIMIT_MAX",
+    "AUTH_LOGIN_RATE_LIMIT_WINDOW_MS",
+    "AUTH_REGISTER_RATE_LIMIT_MAX",
+    "AUTH_REGISTER_RATE_LIMIT_WINDOW_MS",
+    "AUTH_GOOGLE_LOGIN_RATE_LIMIT_MAX",
+    "AUTH_GOOGLE_LOGIN_RATE_LIMIT_WINDOW_MS",
+    "AUTH_FORGOT_PASSWORD_RATE_LIMIT_MAX",
+    "AUTH_FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS",
+    "AUTH_RESET_PASSWORD_RATE_LIMIT_MAX",
+    "AUTH_RESET_PASSWORD_RATE_LIMIT_WINDOW_MS",
+    "TRUST_PROXY_HOPS",
   ]) {
     delete process.env[k];
   }
@@ -105,7 +116,32 @@ test("DISABLE_EMAIL=true → Email vars not checked", async () => {
   );
   assert.strictEqual(exitCode, null);
 });
+test("production: invalid rate limit value → exits 1", async () => {
+  const { exitCode, output } = await run({ AUTH_LOGIN_RATE_LIMIT_MAX: "0" }, "production");
 
+  assert.strictEqual(exitCode, 1);
+  assert.match(output, /AUTH_LOGIN_RATE_LIMIT_MAX/);
+  assert.match(output, /positive integer/i);
+});
+
+test("production: negative TRUST_PROXY_HOPS → exits 1", async () => {
+  const { exitCode, output } = await run({ TRUST_PROXY_HOPS: "-1" }, "production");
+
+  assert.strictEqual(exitCode, 1);
+  assert.match(output, /TRUST_PROXY_HOPS/);
+  assert.match(output, /non-negative integer/i);
+});
+
+test("development: invalid rate limit value → warns, does NOT exit", async () => {
+  const { exitCode, output } = await run(
+    { AUTH_FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS: "abc" },
+    "development",
+  );
+
+  assert.strictEqual(exitCode, null);
+  assert.match(output, /AUTH_FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS/);
+  assert.match(output, /positive integer/i);
+});
 test("secret values are never printed in output", async () => {
   const customValue = "custom-sensitive-token-98765";
   const { output } = await run({ NEON_DATABASE_URL: customValue }, "development");
