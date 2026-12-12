@@ -18,7 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { parseCourseFilters, serializeCourseFilters } from "../utils/courseFiltersUrl";
 import API_BASE_URL from "../lib/api";
 import ReportModal from "../components/common/ReportModal";
 import toast from "react-hot-toast";
@@ -164,16 +165,55 @@ const CoursesPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const filterRef = useRef(null);
-  const [activeTab, setActiveTab] = useState(
-    location?.state?.activeTab === "explore" ? "explore" : "my-courses",
-  );
+
+  const [activeTab, setActiveTab] = useState(() => {
+    const parsed = parseCourseFilters(searchParams);
+    if (!searchParams.has("tab") && location?.state?.activeTab === "my-courses") {
+      return "my-courses";
+    }
+    return parsed.activeTab;
+  });
   const [exploreCourses, setExploreCourses] = useState([]);
   const [myCourses, setMyCourses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(
+    () => parseCourseFilters(searchParams).searchQuery,
+  );
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({ category: [], level: [], price: [] });
+  const [filters, setFilters] = useState(() => parseCourseFilters(searchParams).filters);
+
+  const lastSyncedSearchRef = useRef(searchParams.toString());
+
+  // Sync URL -> State when user navigates with browser Back/Forward
+  useEffect(() => {
+    const currentSearch = searchParams.toString();
+    if (currentSearch === lastSyncedSearchRef.current) return;
+    lastSyncedSearchRef.current = currentSearch;
+
+    const parsed = parseCourseFilters(searchParams);
+    const targetTab =
+      !searchParams.has("tab") && location?.state?.activeTab === "my-courses"
+        ? "my-courses"
+        : parsed.activeTab;
+
+    setActiveTab((prev) => (prev === targetTab ? prev : targetTab));
+    setSearchQuery((prev) => (prev === parsed.searchQuery ? prev : parsed.searchQuery));
+    setFilters((prev) =>
+      JSON.stringify(prev) === JSON.stringify(parsed.filters) ? prev : parsed.filters,
+    );
+  }, [searchParams, location?.state?.activeTab]);
+
+  // Sync State -> URL query params
+  useEffect(() => {
+    const next = serializeCourseFilters({ activeTab, searchQuery, filters });
+    const nextSearch = next.toString();
+    if (nextSearch !== lastSyncedSearchRef.current) {
+      lastSyncedSearchRef.current = nextSearch;
+      setSearchParams(next, { replace: true });
+    }
+  }, [activeTab, searchQuery, filters, setSearchParams]);
   const [showEnrollPopup, setShowEnrollPopup] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
@@ -207,10 +247,6 @@ const CoursesPage = () => {
     window.addEventListener("refreshCourses", loadCourses);
     return () => window.removeEventListener("refreshCourses", loadCourses);
   }, []);
-
-  useEffect(() => {
-    if (location?.state?.activeTab === "explore") setActiveTab("explore");
-  }, [location]);
 
   useEffect(() => {
     const closeOutside = (event) => {
@@ -257,7 +293,7 @@ const CoursesPage = () => {
       filters.category.length === 0 ||
       filters.category.includes(normalizeCategory(course.category));
     const matchesLevel = filters.level.length === 0 || filters.level.includes(course.level);
-    const priceType = isFreeCourse(course) ? "Free" : "Paid";
+    const priceType = isFreeCourse(course) ? "free" : "paid";
     const matchesPrice = filters.price.length === 0 || filters.price.includes(priceType);
     return matchesSearch && matchesCategory && matchesLevel && matchesPrice;
   };
@@ -602,13 +638,13 @@ const CoursesPage = () => {
                                 >
                                   Any price
                                 </FilterChoice>
-                                {["Free", "Paid"].map((price) => (
+                                {["free", "paid"].map((price) => (
                                   <FilterChoice
                                     key={price}
                                     active={filters.price.includes(price)}
                                     onClick={() => toggleFilter("price", price)}
                                   >
-                                    {price}
+                                    {price === "free" ? "Free" : "Paid"}
                                   </FilterChoice>
                                 ))}
                               </div>
