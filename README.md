@@ -243,7 +243,7 @@ Use this day-one sequence when setting up your local environment for the first t
 
 Verify these tools before cloning or running setup:
 
-- **Node.js 18+** (`node -v`, CI uses Node.js 20) and **npm** (`npm -v`)
+- **Node.js 22.13+** (`node -v`, CI uses Node.js 22) and **npm** (`npm -v`)
 - **Python 3.10+** (`python --version`, CI uses Python 3.11)
 - **PostgreSQL 14+** (`psql --version`) or a [Neon](https://neon.tech) account
 - **Redis / Memurai** listening on port `6379` (required for queued AI video jobs)

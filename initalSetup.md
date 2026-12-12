@@ -429,7 +429,7 @@ Check each one. If a step fails, see the troubleshooting table below.
 
 Tick every box before you move on to real work.
 
-- [ ] Node 22.13+, Python 3.10+, FFmpeg and Git installed
+- [ ] Node.js 22.13+, Python 3.11+ for AI Service, FFmpeg and Git installed
 - [ ] Database created (Neon project, or local `ai_mentor` database)
 - [ ] `backend/.env` created with `NEON_DATABASE_URL`, `JWT_SECRET`, `STRIPE_SECRET_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
 - [ ] `frontend/.env` created with the API URL and all six Firebase values
