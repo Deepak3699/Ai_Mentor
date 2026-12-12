@@ -39,7 +39,7 @@ const seedSuperAdmin = async () => {
     console.error("Failed to seed super admin:", error.message);
     process.exit(1);
   } finally {
-    await sequelize.close().catch(() => { });
+    await sequelize.close().catch(() => {});
   }
 };
 

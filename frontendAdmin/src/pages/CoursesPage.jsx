@@ -40,9 +40,10 @@ function MultiSelectDropdown({ label, options, selected, onChange }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`h-9 pl-3.5 pr-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap
-          ${count > 0
-            ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
-            : "border-border bg-canvas hover:bg-canvas-alt text-muted hover:text-main"
+          ${
+            count > 0
+              ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
+              : "border-border bg-canvas hover:bg-canvas-alt text-muted hover:text-main"
           }`}
       >
         <span>{label}</span>
@@ -113,9 +114,10 @@ function SortDropdown({ value, onChange }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={`h-9 pl-3.5 pr-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap
-          ${value !== "newest"
-            ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
-            : "border-border bg-canvas hover:bg-canvas-alt text-muted hover:text-main"
+          ${
+            value !== "newest"
+              ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
+              : "border-border bg-canvas hover:bg-canvas-alt text-muted hover:text-main"
           }`}
       >
         <ArrowUpDown className="w-3 h-3" />
@@ -217,7 +219,7 @@ function CoursesPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   // ── Search Hooks ──────────────────────────────────────────────────────────
-   const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // ── Search Hooks ──────────────────────────────────────────────────────────
   const [search, setSearch] = useState(() => searchParams.get("search") || "");
@@ -260,7 +262,6 @@ function CoursesPage() {
     setSearchParams,
   ]);
 
-  
   // ── Derived option lists from real API data ───────────────────────────────
   const categories = useMemo(
     () => [...new Set(courses.map((c) => c.category).filter(Boolean))].sort(),
@@ -374,22 +375,22 @@ function CoursesPage() {
     })),
     ...(minPrice || maxPrice
       ? [
-        {
-          label: `₹${minPrice || 0} - ₹${maxPrice || "∞"}`,
-          onRemove: () => {
-            setMinPrice("");
-            setMaxPrice("");
+          {
+            label: `₹${minPrice || 0} - ₹${maxPrice || "∞"}`,
+            onRemove: () => {
+              setMinPrice("");
+              setMaxPrice("");
+            },
           },
-        },
-      ]
+        ]
       : []),
     ...(sortBy !== "newest"
       ? [
-        {
-          label: SORT_OPTIONS.find((o) => o.value === sortBy)?.label,
-          onRemove: () => setSortBy("newest"),
-        },
-      ]
+          {
+            label: SORT_OPTIONS.find((o) => o.value === sortBy)?.label,
+            onRemove: () => setSortBy("newest"),
+          },
+        ]
       : []),
   ];
 
@@ -712,9 +713,10 @@ function CoursesPage() {
             type="button"
             onClick={() => setShowFilters((s) => !s)}
             className={`h-9 sm:h-10 px-3 sm:px-4 rounded-xl border font-semibold text-sm flex items-center gap-2 transition-all duration-200
-              ${showFilters || activeFilterCount > 0
-                ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
-                : "border-border hover:bg-canvas-alt text-muted hover:text-main"
+              ${
+                showFilters || activeFilterCount > 0
+                  ? "border-teal-500 bg-teal-500/10 text-teal-600 dark:text-teal-400"
+                  : "border-border hover:bg-canvas-alt text-muted hover:text-main"
               }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
@@ -932,10 +934,11 @@ function CoursesPage() {
                 )}
                 <span
                   className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest
-                  ${Number(course.priceValue) === 0
+                  ${
+                    Number(course.priceValue) === 0
                       ? "bg-teal-500/10 text-teal-600 dark:text-teal-400"
                       : "bg-canvas-alt border border-border text-muted"
-                    }`}
+                  }`}
                 >
                   {Number(course.priceValue) === 0
                     ? "Free"
