@@ -3,6 +3,7 @@ import { MoreVertical, Trash2, ShieldAlert, UserX, UserCheck } from "lucide-reac
 import { callApi } from "../utils/api";
 import { useToast } from "../context/ToastContext";
 import AddAdminModal from "../components/AddAdminModal";
+import DetailDrawer from "../components/DetailDrawer";
 
 function ActionMenu({ account, onAction, isSuperAdmin }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -183,6 +184,10 @@ function UsersPage() {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedAccountForDetails, setSelectedAccountForDetails] = useState(null);
+  const closeDetailsDrawer = useCallback(() => {
+    setSelectedAccountForDetails(null);
+  }, []);
 
   const [isAddAdminOpen, setIsAddAdminOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -629,7 +634,13 @@ function UsersPage() {
                         {account.name?.charAt(0)}
                       </div>
 
-                      <div className="font-bold text-main tracking-tight">{account.name}</div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAccountForDetails(account)}
+                        className="text-left font-bold text-main tracking-tight hover:text-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                      >
+                        {account.name}
+                      </button>
                     </div>
                   </td>
 
@@ -847,6 +858,83 @@ function UsersPage() {
             </div>
           </div>
         </div>
+      )}
+      {selectedAccountForDetails && (
+        <DetailDrawer
+          title={selectedAccountForDetails.name || "Account Details"}
+          description={`${selectedAccountForDetails.type === "admin" ? "Admin" : "User"} account information`}
+          onClose={closeDetailsDrawer}
+        >
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-muted">Name</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.name || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Email</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.email || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Account Type</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.type}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Role</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.role || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Status</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.status || "Not available"}
+              </p>
+            </div>
+
+            {selectedAccountForDetails.type === "user" && (
+              <>
+                <div>
+                  <p className="text-sm text-muted">Blocked</p>
+                  <p className="font-semibold text-main">
+                    {selectedAccountForDetails.isBlocked === true
+                      ? "Yes"
+                      : selectedAccountForDetails.isBlocked === false
+                        ? "No"
+                        : "Not available"}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm text-muted">Purchased Courses</p>
+                  <p className="font-semibold text-main">
+                    {Array.isArray(selectedAccountForDetails.purchasedCourses)
+                      ? selectedAccountForDetails.purchasedCourses.length
+                      : 0}
+                  </p>
+                </div>
+              </>
+            )}
+
+            <div>
+              <p className="text-sm text-muted">Created At</p>
+              <p className="font-semibold text-main">
+                {selectedAccountForDetails.createdAt
+                  ? new Date(selectedAccountForDetails.createdAt).toLocaleString()
+                  : "Not available"}
+              </p>
+            </div>
+          </div>
+        </DetailDrawer>
       )}
     </>
   );

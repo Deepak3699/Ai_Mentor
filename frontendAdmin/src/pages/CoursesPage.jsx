@@ -14,8 +14,9 @@ import CourseStatusDropdown from "../components/CourseStatusDropdown";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal";
 import CourseBuilderModal from "../components/CourseBuilderModal";
 import { useToast } from "../context/ToastContext";
+import DetailDrawer from "../components/DetailDrawer";
 
-// ─── MultiSelect Dropdown ─────────────────────────────────────────────────────
+// â”€â”€â”€ MultiSelect Dropdown â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function MultiSelectDropdown({ label, options, selected, onChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -85,12 +86,12 @@ function MultiSelectDropdown({ label, options, selected, onChange }) {
   );
 }
 
-// ─── Sort Dropdown ────────────────────────────────────────────────────────────
+// â”€â”€â”€ Sort Dropdown â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const SORT_OPTIONS = [
   { label: "Newest First", value: "newest" },
   { label: "Oldest First", value: "oldest" },
-  { label: "Price: Low → High", value: "price_asc" },
-  { label: "Price: High → Low", value: "price_desc" },
+  { label: "Price: Low â†’ High", value: "price_asc" },
+  { label: "Price: High â†’ Low", value: "price_desc" },
 ];
 
 function SortDropdown({ value, onChange }) {
@@ -152,7 +153,7 @@ function SortDropdown({ value, onChange }) {
   );
 }
 
-// ─── Filter Chip ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Filter Chip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function FilterChip({ label, onRemove }) {
   return (
     <span className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 rounded-full bg-teal-500/10 border border-teal-500/25 text-teal-600 dark:text-teal-400 text-[10px] font-bold uppercase tracking-tight animate-in fade-in zoom-in-95 duration-150">
@@ -168,12 +169,17 @@ function FilterChip({ label, onRemove }) {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Main Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function CoursesPage() {
   const { showToast } = useToast();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedCourseForDetails, setSelectedCourseForDetails] = useState(null);
+
+  const closeCourseDetails = useCallback(() => {
+    setSelectedCourseForDetails(null);
+  }, []);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newCourse, setNewCourse] = useState({
     title: "",
@@ -193,7 +199,7 @@ function CoursesPage() {
 
   const [builderCourse, setBuilderCourse] = useState(null);
 
-  // ── Enrollment Modal ──────────────────────────────────────────────────────
+  // â”€â”€ Enrollment Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [enrollmentModal, setEnrollmentModal] = useState({
     open: false,
     courseId: null,
@@ -205,13 +211,13 @@ function CoursesPage() {
     loading: false,
   });
 
-  // ── Filter panel toggle ───────────────────────────────────────────────────
+  // â”€â”€ Filter panel toggle â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [showFilters, setShowFilters] = useState(false);
 
-  // ── Search Hooks ──────────────────────────────────────────────────────────
+  // â”€â”€ Search Hooks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [search, setSearch] = useState("");
 
-  // ── Filter state ──────────────────────────────────────────────────────────
+  // â”€â”€ Filter state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedPriceTypes, setSelectedPriceTypes] = useState([]);
   const [selectedStatuses, setSelectedStatuses] = useState([]);
@@ -219,13 +225,13 @@ function CoursesPage() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState("newest");
 
-  // ── Derived option lists from real API data ───────────────────────────────
+  // â”€â”€ Derived option lists from real API data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const categories = useMemo(
     () => [...new Set(courses.map((c) => c.category).filter(Boolean))].sort(),
     [courses],
   );
 
-  // ── Fetch ─────────────────────────────────────────────────────────────────
+  // â”€â”€ Fetch â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const fetchCourses = async (searchQuery = "") => {
     try {
       setLoading(true);
@@ -270,7 +276,7 @@ function CoursesPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // ── Filtered + sorted courses ─────────────────────────────────────────────
+  // â”€â”€ Filtered + sorted courses â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const filteredCourses = useMemo(() => {
     let result = [...courses];
 
@@ -316,7 +322,7 @@ function CoursesPage() {
     sortBy,
   ]);
 
-  // ── Active chips ──────────────────────────────────────────────────────────
+  // â”€â”€ Active chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const chips = [
     ...selectedCategories.map((v) => ({
       label: v,
@@ -333,7 +339,7 @@ function CoursesPage() {
     ...(minPrice || maxPrice
       ? [
           {
-            label: `₹${minPrice || 0} - ₹${maxPrice || "∞"}`,
+            label: `â‚¹${minPrice || 0} - â‚¹${maxPrice || "âˆž"}`,
             onRemove: () => {
               setMinPrice("");
               setMaxPrice("");
@@ -368,7 +374,7 @@ function CoursesPage() {
     setSortBy("newest");
     setSearch("");
   };
-  // ── Add course ────────────────────────────────────────────────────────────
+  // â”€â”€ Add course â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleAddCourse = async (e) => {
     e.preventDefault();
     try {
@@ -392,7 +398,7 @@ function CoursesPage() {
     }
   };
 
-  // Ref always holds the latest courses — prevents stale closures in callbacks
+  // Ref always holds the latest courses â€” prevents stale closures in callbacks
   const coursesRef = useRef(courses);
 
   useEffect(() => {
@@ -578,7 +584,7 @@ function CoursesPage() {
 
   return (
     <>
-      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      {/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="border-b border-border px-4 py-4 sm:px-6 md:px-8 sm:py-6 flex flex-wrap gap-3 items-center justify-between">
         <div className="flex flex-col gap-1 flex-1 min-w-[240px]">
           <h2 className="text-2xl sm:text-3xl font-semibold">Active Courses</h2>
@@ -643,7 +649,7 @@ function CoursesPage() {
         </div>
       </div>
 
-      {/* ── Collapsible Filter Panel ─────────────────────────────────────────── */}
+      {/* â”€â”€ Collapsible Filter Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div
         className={`transition-all duration-300 ease-in-out border-b border-border
           ${showFilters ? "max-h-[400px] opacity-100" : "max-h-0 opacity-0 overflow-hidden border-b-0"}`}
@@ -677,7 +683,7 @@ function CoursesPage() {
               <div className="flex items-center gap-2">
                 <input
                   type="number"
-                  placeholder="Min ₹"
+                  placeholder="Min â‚¹"
                   value={minPrice}
                   onChange={(e) => setMinPrice(e.target.value)}
                   className="h-9 w-24 px-3 rounded-xl border border-border bg-canvas text-xs font-medium outline-none focus:border-teal-500"
@@ -685,7 +691,7 @@ function CoursesPage() {
 
                 <input
                   type="number"
-                  placeholder="Max ₹"
+                  placeholder="Max â‚¹"
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(e.target.value)}
                   className="h-9 w-24 px-3 rounded-xl border border-border bg-canvas text-xs font-medium outline-none focus:border-teal-500"
@@ -715,7 +721,7 @@ function CoursesPage() {
         </div>
       </div>
 
-      {/* ── Results summary bar ──────────────────────────────────────────────── */}
+      {/* â”€â”€ Results summary bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {(hasActiveFilters || search) && (
         <div className="px-4 sm:px-6 md:px-8 py-2 flex items-center gap-2 text-[10px] text-muted font-semibold uppercase tracking-wider border-b border-border bg-canvas-alt/20">
           <span className="text-teal-500 font-black">{filteredCourses.length}</span>
@@ -723,7 +729,7 @@ function CoursesPage() {
         </div>
       )}
 
-      {/* ── Table — desktop / Card list — mobile ────────────────────────────── */}
+      {/* â”€â”€ Table â€” desktop / Card list â€” mobile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
 
       {/* Desktop table (hidden on mobile) */}
       <div className="hidden sm:block overflow-x-auto">
@@ -753,25 +759,33 @@ function CoursesPage() {
                     </div>
                     <div className="text-muted text-[10px] uppercase tracking-tighter mt-0.5 flex gap-2 items-center">
                       <span>ID: {course.id}</span>
-                      <span>•</span>
+                      <span>â€¢</span>
                       <button
                         onClick={() => setBuilderCourse(course)}
                         className="text-purple-500 hover:text-purple-600 font-bold transition-colors"
                       >
                         Builder
                       </button>
-                      <span>•</span>
+                      <span>â€¢</span>
                       <button
                         onClick={() => handleViewEnrollments(course)}
                         className="text-teal-500 hover:text-teal-600 font-bold transition-colors"
                       >
                         Students
                       </button>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCourseForDetails(course)}
+                        className="text-blue-500 hover:text-blue-600 font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                      >
+                        Details
+                      </button>
                     </div>
                   </td>
                   <td className="pr-4">
                     <span className="px-2.5 py-1 rounded-lg bg-canvas-alt border border-border text-[11px] font-bold uppercase tracking-tight text-muted">
-                      {course.category || "—"}
+                      {course.category || "â€”"}
                     </span>
                   </td>
                   <td className="pr-4 font-black text-main tracking-tight">
@@ -784,7 +798,7 @@ function CoursesPage() {
                         course.priceValue
                       )
                     ) : (
-                      "—"
+                      "â€”"
                     )}
                   </td>
                   <td className="pr-4 text-muted font-bold text-[11px]">
@@ -854,14 +868,21 @@ function CoursesPage() {
                   {new Date(course.createdAt).toLocaleDateString()}
                 </span>
               </div>
-            </div>
+              <button
+                type="button"
+                onClick={() => setSelectedCourseForDetails(course)}
+                aria-label={`View details for ${course.title}`}
+                className="mt-3 w-full rounded-lg border border-blue-500/30 px-3 py-2 text-xs font-bold text-blue-500 hover:bg-blue-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                View course details
+              </button>            </div>
           ))
         ) : (
           <EmptyState onClear={clearAll} loading={loading} />
         )}
       </div>
 
-      {/* ── Add Course Modal ─────────────────────────────────────────────────── */}
+      {/* â”€â”€ Add Course Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {showAddModal && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-card border border-border w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-300">
@@ -945,7 +966,7 @@ function CoursesPage() {
                   disabled={submitting}
                   className="flex-[2] h-12 rounded-2xl bg-teal-500 text-white font-bold uppercase tracking-widest text-[11px] hover:bg-teal-600 shadow-xl shadow-teal-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? "Adding…" : "Confirm & Save"}
+                  {submitting ? "Addingâ€¦" : "Confirm & Save"}
                 </button>
               </div>
             </form>
@@ -968,7 +989,7 @@ function CoursesPage() {
         <CourseBuilderModal course={builderCourse} onClose={() => setBuilderCourse(null)} />
       )}
 
-      {/* ── Enrollment Details Modal ─────────────────────────────────────────── */}
+      {/* â”€â”€ Enrollment Details Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {enrollmentModal.open && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-card border border-border w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
@@ -1042,7 +1063,7 @@ function CoursesPage() {
               )}
             </div>
 
-            {/* Pagination footer — only shown when there is more than one page */}
+            {/* Pagination footer â€” only shown when there is more than one page */}
             {enrollmentModal.totalPages > 1 && (
               <div className="px-6 py-3 border-t border-border flex items-center justify-between bg-canvas-alt/20">
                 <button
@@ -1053,7 +1074,7 @@ function CoursesPage() {
                   }
                   className="h-8 px-3 rounded-lg border border-border text-[11px] font-bold uppercase tracking-widest text-muted hover:text-main hover:bg-canvas-alt transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  ← Prev
+                  â† Prev
                 </button>
 
                 <span className="text-[11px] font-black text-muted uppercase tracking-widest">
@@ -1072,18 +1093,84 @@ function CoursesPage() {
                   }
                   className="h-8 px-3 rounded-lg border border-border text-[11px] font-bold uppercase tracking-widest text-muted hover:text-main hover:bg-canvas-alt transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                 >
-                  Next →
+                  Next â†’
                 </button>
               </div>
             )}
           </div>
         </div>
       )}
+      {selectedCourseForDetails && (
+        <DetailDrawer
+          title={selectedCourseForDetails.title || "Course Details"}
+          description="Course information"
+          onClose={closeCourseDetails}
+        >
+          <div className="space-y-5">
+            <div>
+              <p className="text-sm text-muted">Course ID</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.id}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Course Title</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.title || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Category</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.category || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Price</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.priceValue != null
+                  ? Number(selectedCourseForDetails.priceValue) === 0
+                    ? "Free"
+                    : `${selectedCourseForDetails.priceValue} ${selectedCourseForDetails.currency || "INR"}`
+                  : "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Status</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.status || "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Created At</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.createdAt
+                  ? new Date(selectedCourseForDetails.createdAt).toLocaleString()
+                  : "Not available"}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted">Updated At</p>
+              <p className="font-semibold text-main">
+                {selectedCourseForDetails.updatedAt
+                  ? new Date(selectedCourseForDetails.updatedAt).toLocaleString()
+                  : "Not available"}
+              </p>
+            </div>
+          </div>
+        </DetailDrawer>
+      )}
     </>
   );
 }
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Empty State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function EmptyState({ loading }) {
   if (loading) {
     return (
