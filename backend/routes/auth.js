@@ -14,13 +14,26 @@ import {
   forgotPassword,
   resetPassword,
 } from "../controllers/authController.js";
-import { loginLimiter, registerLimiter, forgotLimiter } from "../middleware/rateLimiter.js";
-
+import {
+  loginLimiter,
+  registerLimiter,
+  googleLoginLimiter,
+  forgotLimiter,
+  resetPasswordLimiter,
+} from "../middleware/rateLimiter.js";
 const router = express.Router();
 router.post("/register", registerLimiter, validate(registerSchema), register);
-router.post("/login", loginLimiter, validate(loginSchema), login);
-router.post("/google-login", validate(googleLoginSchema), googleLogin);
-router.post("/forgot-password", forgotLimiter, validate(forgotPasswordSchema), forgotPassword);
-router.post("/reset-password/:token", forgotLimiter, validate(resetPasswordSchema), resetPassword);
 
+router.post("/login", loginLimiter, validate(loginSchema), login);
+
+router.post("/google-login", googleLoginLimiter, validate(googleLoginSchema), googleLogin);
+
+router.post("/forgot-password", forgotLimiter, validate(forgotPasswordSchema), forgotPassword);
+
+router.post(
+  "/reset-password/:token",
+  resetPasswordLimiter,
+  validate(resetPasswordSchema),
+  resetPassword,
+);
 export default router;

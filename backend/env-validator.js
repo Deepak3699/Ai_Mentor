@@ -129,6 +129,45 @@ const RESET = "\x1b[0m";
 export function validateEnv() {
   const missing = [];
   const placeholders = [];
+  const invalid = [];
+
+  const positiveIntegerSettings = [
+    "AUTH_LOGIN_RATE_LIMIT_MAX",
+    "AUTH_LOGIN_RATE_LIMIT_WINDOW_MS",
+    "AUTH_REGISTER_RATE_LIMIT_MAX",
+    "AUTH_REGISTER_RATE_LIMIT_WINDOW_MS",
+    "AUTH_GOOGLE_LOGIN_RATE_LIMIT_MAX",
+    "AUTH_GOOGLE_LOGIN_RATE_LIMIT_WINDOW_MS",
+    "AUTH_FORGOT_PASSWORD_RATE_LIMIT_MAX",
+    "AUTH_FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS",
+    "AUTH_RESET_PASSWORD_RATE_LIMIT_MAX",
+    "AUTH_RESET_PASSWORD_RATE_LIMIT_WINDOW_MS",
+  ];
+
+  for (const key of positiveIntegerSettings) {
+    const value = process.env[key];
+
+    if (
+      value !== undefined &&
+      (!/^\d+$/.test(value.trim()) || !Number.isSafeInteger(Number(value)) || Number(value) <= 0)
+    ) {
+      invalid.push({ key, expected: "a positive integer" });
+    }
+  }
+
+  const trustProxyHops = process.env.TRUST_PROXY_HOPS;
+
+  if (
+    trustProxyHops !== undefined &&
+    (!/^\d+$/.test(trustProxyHops.trim()) ||
+      !Number.isSafeInteger(Number(trustProxyHops)) ||
+      Number(trustProxyHops) < 0)
+  ) {
+    invalid.push({
+      key: "TRUST_PROXY_HOPS",
+      expected: "a non-negative integer",
+    });
+  }
 
   if (!process.env.AI_SERVICE_KEY?.trim()) {
     console.warn("⚠ AI_SERVICE_KEY is not configured. AI service requests may fail.");
@@ -146,7 +185,7 @@ export function validateEnv() {
   }
 
   // ── All good ────────────────────────────────────────────────────────────
-  if (missing.length === 0 && placeholders.length === 0) {
+  if (missing.length === 0 && placeholders.length === 0 && invalid.length === 0) {
     console.log(`${GREEN}${BOLD}✔  All environment variables are set correctly.${RESET}`);
     return;
   }
@@ -184,6 +223,16 @@ export function validateEnv() {
       );
       process.stdout.write(`    ${DIM}→ Replace it with your real ${hint}${RESET}\n`);
     }
+    process.stdout.write("\n");
+  }
+  // Invalid configuration values
+  if (invalid.length > 0) {
+    process.stdout.write(`${BOLD}${RED}Invalid environment variable values:${RESET}\n`);
+
+    for (const { key, expected } of invalid) {
+      process.stdout.write(`  ${RED}✖ ${BOLD}${key}${RESET} must be ${expected}\n`);
+    }
+
     process.stdout.write("\n");
   }
 
