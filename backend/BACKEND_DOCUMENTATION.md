@@ -509,6 +509,25 @@ Advantages:
 - Faster media delivery
 - Global CDN support
 
+## Transactional Destructive Cleanup & External Assets
+
+Multi-table destructive workflows run inside managed Sequelize transactions so any database failure rolls back all database writes in the operation:
+
+- **Account deletion (`deleteAccount`)**: `CommunityPost`, `Notification`, and `User` deletions are atomic within one transaction.
+- **Community post deletion (`deleteCommunityPost`)**: `Report` and `CommunityPost` deletions are atomic within one transaction.
+- **Report moderation (`moderateReport`)**: `CommunityPost` updates/deletions, `Report` resolutions/deletions, reporter `Notification` records, and `AdminNotification` creation are atomic within one transaction.
+
+External asset cleanup (such as deleting a user's avatar from Cloudinary in `deleteAccount`) is intentionally executed **after** the database transaction commits. If external cleanup fails, the error is logged, the database deletion remains committed, and the remote file may remain orphaned in Cloudinary.
+
+## PostgreSQL Integration Tests
+
+`tests/courseBulkCreation.integration.test.js` tests transactional rollback and concurrent `SELECT ... FOR UPDATE` row locking (`lock: true`) in `addModules` and `addLessons`. Because SQLite does not support `FOR UPDATE` row-level locking, these tests require a running local PostgreSQL instance (defaulting to `ai_mentor_test` on `127.0.0.1:5432` with user `test_user` and password `test_password`, matching CI).
+
+You can provide a local PostgreSQL instance using either:
+
+- **Docker**: `docker run --name ai-mentor-test-pg -e POSTGRES_DB=ai_mentor_test -e POSTGRES_USER=test_user -e POSTGRES_PASSWORD=test_password -p 5432:5432 -d postgres:15`
+- **Local PostgreSQL**: Create the `test_user` role and `ai_mentor_test` database, or set `TEST_DATABASE_URL` (must point to `localhost` / `127.0.0.1`) before running tests.
+
 ---
 
 # Email System

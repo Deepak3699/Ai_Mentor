@@ -77,7 +77,18 @@ const prepareConnectionString = (urlString) => {
 
 let sequelize;
 
-if (isTestEnvironment) {
+if (isTestEnvironment && process.env.TEST_DB_DIALECT === "sqlite") {
+  sequelize = new Sequelize({
+    dialect: "sqlite",
+    storage: process.env.TEST_DB_STORAGE || ":memory:",
+    pool: {
+      max: 1,
+      min: 0,
+      idle: 10000,
+    },
+    logging: false,
+  });
+} else if (isTestEnvironment) {
   sequelize = new Sequelize("ai_mentor_test", "test_user", "test_password", {
     host: "127.0.0.1",
     port: 5432,

@@ -22,9 +22,14 @@ function parseListParam(rawValue, allowedSet = null, { lowercase = false } = {})
  * Parses and validates course discovery state from URLSearchParams.
  * Unknown or malformed values are dropped and fall back to safe defaults.
  */
-export function parseCourseFilters(searchParams, { validCategories = null, validLevels = null } = {}) {
+export function parseCourseFilters(
+  searchParams,
+  { validCategories = null, validLevels = null } = {},
+) {
   const params =
-    searchParams instanceof URLSearchParams ? searchParams : new URLSearchParams(searchParams || "");
+    searchParams instanceof URLSearchParams
+      ? searchParams
+      : new URLSearchParams(searchParams || "");
 
   const rawTab = (params.get("tab") || "").trim().toLowerCase();
   const activeTab = VALID_TABS.has(rawTab) ? rawTab : "explore";
@@ -47,7 +52,11 @@ export function parseCourseFilters(searchParams, { validCategories = null, valid
  * Serializes course discovery state into URLSearchParams,
  * omitting empty or default values to keep URLs clean.
  */
-export function serializeCourseFilters({ activeTab = "explore", searchQuery = "", filters = {} } = {}) {
+export function serializeCourseFilters({
+  activeTab = "explore",
+  searchQuery = "",
+  filters = {},
+} = {}) {
   const params = new URLSearchParams();
 
   if (VALID_TABS.has(activeTab) && activeTab !== "explore") {

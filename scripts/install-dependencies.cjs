@@ -142,9 +142,9 @@ run(
   aiPython,
   [
     "-c",
-    "import fastapi, uvicorn, dotenv, google.genai, groq, cloudinary, cachetools, mutagen; import api; print('[OK] AI imports loaded')",
+    "import fastapi, uvicorn, dotenv, google.genai, groq, cloudinary, cachetools, mutagen; import backend.main; print('[OK] AI imports loaded')",
   ],
-  join(root, "ai_service", "backend"),
+  join(root, "ai_service"),
   "Validate AI service imports",
   pythonEnv,
 );

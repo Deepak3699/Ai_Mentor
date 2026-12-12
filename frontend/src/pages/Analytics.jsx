@@ -35,6 +35,7 @@ import AchievementsCard from "../components/dashboard/AchievementsCard";
 import StatCard from "../components/StatCard";
 import CompletionBreakdownCard from "../components/CompletionBreakdownCard";
 import DateRangeSelector from "../components/DateRangeSelector";
+import WeeklyStudyTimeCard from "../components/dashboard/WeeklyStudyTimeCard";
 const Analytics = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -714,6 +715,8 @@ const Analytics = () => {
 
         {/* Charts Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+          <WeeklyStudyTimeCard studySessions={studySessions} />
+
           <CompletionBreakdownCard courses={myCourses} />
         </div>
 

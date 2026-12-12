@@ -351,6 +351,14 @@
       "empty": "أكمل دورة أو تعلّم لمدة 3 أيام متتالية لتحصل على إنجازك الأول."
     },
     "hours_unit": "ساعة",
+    "weekly_study_time_title": "وقت الدراسة الأسبوعي",
+    "weekly_study_time_subtitle": "الساعات التي درستها كل يوم هذا الأسبوع",
+    "weekly_study_time_hours_value": "{{value}} ساعة",
+    "weekly_study_time_aria": "وقت الدراسة الأسبوعي: الإجمالي {{total}} ساعة، والأكثر يوم {{day}}",
+    "weekly_study_time_col_day": "اليوم",
+    "weekly_study_time_col_hours": "الساعات",
+    "weekly_study_time_empty_title": "لا يوجد وقت دراسة مسجل هذا الأسبوع",
+    "weekly_study_time_empty_hint": "ستظهر ساعات دراستك هنا بمجرد أن تبدأ التعلم.",
     "this_week": "هذا الأسبوع",
     "completion_breakdown": {
       "title": "تفاصيل الإكمال",

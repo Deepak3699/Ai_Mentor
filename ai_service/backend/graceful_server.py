@@ -1,8 +1,10 @@
+import logging
+
 from uvicorn import Config
 from uvicorn.server import Server
 
 import backend.services.job_tracker as job_tracker
-import logging
+
 
 class GracefulServer(Server):
     async def shutdown(self, sockets=None):

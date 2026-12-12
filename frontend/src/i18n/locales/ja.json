@@ -351,6 +351,14 @@
       "empty": "最初の実績を獲得するには、コースを修了するか、3日連続で学習してください。"
     },
     "hours_unit": "時間",
+    "weekly_study_time_title": "週間学習時間",
+    "weekly_study_time_subtitle": "今週の各日の学習時間",
+    "weekly_study_time_hours_value": "{{value}}時間",
+    "weekly_study_time_aria": "週間学習時間：合計{{total}}時間、最も学習した日：{{day}}",
+    "weekly_study_time_col_day": "曜日",
+    "weekly_study_time_col_hours": "時間",
+    "weekly_study_time_empty_title": "今週の学習時間は記録されていません",
+    "weekly_study_time_empty_hint": "学習を始めると、ここに学習時間が表示されます。",
     "this_week": "今週",
     "completion_breakdown": {
       "title": "完了状況の内訳",

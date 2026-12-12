@@ -50,6 +50,7 @@ const services = {
     group: "USER APPLICATION",
     label: "WEB",
     folder: "frontend",
+    backend: "userApi",
     url: "http://localhost:5173",
     ready: "[READY] Frontend:",
     color: C.magenta,
@@ -67,6 +68,7 @@ const services = {
     group: "ADMIN APPLICATION",
     label: "WEB",
     folder: "frontendAdmin",
+    backend: "adminApi",
     url: "http://localhost:5174",
     ready: "[READY] Admin frontend:",
     color: C.yellow,
@@ -74,7 +76,7 @@ const services = {
   aiApi: {
     group: "AI SERVICE",
     label: "API",
-    folder: "ai_service/backend",
+    folder: "ai_service",
     url: "http://127.0.0.1:8000",
     health: "http://127.0.0.1:8000/",
     ready: "Application startup complete.",
@@ -204,7 +206,7 @@ function commandFor(key) {
     throw new Error(
       "AI service Python environment not found. Run npm run setup:ai or set AI_SERVICE_PYTHON.",
     );
-  return { executable: python, args: ["graceful_server.py"] };
+  return { executable: python, args: ["-m", "backend.graceful_server"] };
 }
 
 function servicePrefix(key) {
