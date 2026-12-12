@@ -39,6 +39,8 @@ const Header = () => {
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
+  const commandPaletteTriggerRef = useRef(null);
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -205,6 +207,7 @@ const Header = () => {
             {/* Command Palette Trigger */}
             <button
               type="button"
+              ref={commandPaletteTriggerRef}
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open command palette"
               className="relative hidden w-full max-w-lg md:flex items-center gap-3 rounded-2xl border border-border/80 bg-canvas-alt/50 px-3.5 py-2.5 text-left shadow-sm transition-all hover:border-[#2f5cc4]/50 hover:bg-canvas-alt focus:outline-none focus:ring-2 focus:ring-[#2f5cc4]/30"

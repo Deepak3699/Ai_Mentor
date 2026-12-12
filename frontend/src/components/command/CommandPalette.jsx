@@ -9,6 +9,7 @@ const CommandPalette = ({ open, onClose }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const inputRef = useRef(null);
+  const previousFocusRef = useRef(null);
   const [navigationItems, setNavigationItems] = useState([]);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -16,6 +17,7 @@ const CommandPalette = ({ open, onClose }) => {
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement;
 
     let isMounted = true;
 
@@ -80,10 +82,16 @@ const CommandPalette = ({ open, onClose }) => {
     setActiveIndex(0);
   }, [query]);
 
+  const closePalette = () => {
+    closePalette();
+    requestAnimationFrame(() => previousFocusRef.current?.focus());
+  };
+
   const selectItem = (item) => {
     if (!item) return;
     navigate(item.path);
-    onClose();
+    closePalette();
+    requestAnimationFrame(() => previousFocusRef.current?.focus());
   };
 
   const handleKeyDown = (event) => {
@@ -112,11 +120,29 @@ const CommandPalette = ({ open, onClose }) => {
     <div
       className="fixed inset-0 z-[300] flex items-start justify-center bg-black/60 px-4 pt-[15vh] backdrop-blur-sm"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) closePalette();
       }}
     >
       <section
         role="dialog"
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+
+          const focusableElements = event.currentTarget.querySelectorAll(
+            "input:not([disabled]), button:not([disabled])",
+          );
+
+          const first = focusableElements[0];
+          const last = focusableElements[focusableElements.length - 1];
+
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
         aria-modal="true"
         aria-labelledby="command-palette-title"
         className="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
@@ -143,7 +169,7 @@ const CommandPalette = ({ open, onClose }) => {
           />
           <button
             type="button"
-            onClick={onClose}
+            onClick={closePalette}
             aria-label="Close command palette"
             className="rounded-lg p-2 text-muted-foreground transition hover:bg-canvas-alt hover:text-foreground"
           >
