@@ -151,7 +151,7 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 
 | Method | Route                           | Purpose                                                          |
 | ------ | ------------------------------- | ---------------------------------------------------------------- |
-| `GET`  | `/`                             | Basic service response used for readiness checks                 |
+| `GET`  | `/`                             | Public root endpoint confirming that the FastAPI application is responding; not a dedicated readiness or liveness check |
 | `POST` | `/generate`                     | Queue lesson script, narration, video, and subtitle generation   |
 | `POST` | `/generate-quiz`                | Generate a multiple-choice quiz from lesson text                 |
 | `POST` | `/explain-code`                 | Explain, debug, or optimize submitted code                       |
@@ -165,6 +165,75 @@ For direct debugging only, the underlying entry point is `ai_service/backend/gra
 | `GET`  | `/transcript-stream/{filename}` | Serve a local transcript file                                    |
 
 Use the running service's FastAPI documentation for the current request and response schemas.
+
+## Health, liveness, and readiness
+
+### Root endpoint
+
+The service exposes `GET /` as a public root endpoint. It confirms that the FastAPI application is responding.
+
+Example successful response:
+
+```json
+{
+  "message": "AI Lesson Generator Backend Running"
+}
+```
+
+This endpoint does not perform dependency checks. A successful response does not guarantee that external providers, databases, or storage services are available.
+
+### Liveness and readiness endpoints
+
+The current implementation does not expose separate liveness or readiness endpoints. In particular, `/health`, `/live`, and `/ready` are not implemented routes.
+
+Do not use the root endpoint as a complete readiness check. It only confirms that the application can respond to an HTTP request.
+
+### Startup checks
+
+The application performs the following checks during startup:
+
+- **FFmpeg:** Runs `ffmpeg -version` to verify that FFmpeg is available. If the executable is missing or the check fails, startup raises an error.
+- **RAG configuration:** When RAG is enabled, startup validates that the required service key is configured. Missing or placeholder configuration causes startup to fail.
+
+These are startup validations, not HTTP readiness checks. They do not return a readiness-specific `503` response.
+
+### Dependency checks
+
+- **AI provider:** The Gemini client is initialized when its API key is configured. Provider availability is not verified through a dedicated startup health check. Actual provider errors can occur when a generation request is made.
+- **Database:** No dedicated database connectivity or health check is implemented in the AI service.
+- **Storage:** Cloudinary is optional. Its configuration is initialized when the required credentials are available. Upload failures are handled during upload operations, with local file or proxy fallback where supported. No dedicated storage readiness check is implemented.
+
+### HTTP status examples
+
+Successful root response (`200 OK`):
+
+```json
+{
+  "message": "AI Lesson Generator Backend Running"
+}
+```
+
+The OAuth middleware can return `503 Service Unavailable` when authentication configuration is missing:
+
+```json
+{
+  "detail": "OAuth2 authentication is not configured"
+}
+```
+
+It can also return `503 Service Unavailable` when the authentication provider is unavailable:
+
+```json
+{
+  "detail": "Authentication provider unavailable"
+}
+```
+
+These `503` responses describe authentication middleware failures. They are not readiness-check responses and must not be interpreted as health endpoint results.
+
+### Security considerations
+
+Health-related documentation and responses must not expose API keys, access tokens, database credentials, OAuth configuration values, or other secrets. The examples above contain only application messages and generic error descriptions.
 
 The authenticated user API also exposes `POST /api/ai/chunk-text`, which proxies document text to the AI service and returns chunk metadata for testing. This preview endpoint does not save documents or create embeddings.
 
