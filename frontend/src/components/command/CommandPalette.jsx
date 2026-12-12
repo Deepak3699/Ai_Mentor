@@ -83,7 +83,7 @@ const CommandPalette = ({ open, onClose }) => {
   }, [query]);
 
   const closePalette = () => {
-    closePalette();
+    onClose();
     requestAnimationFrame(() => previousFocusRef.current?.focus());
   };
 
@@ -110,7 +110,7 @@ const CommandPalette = ({ open, onClose }) => {
       selectItem(filteredItems[activeIndex]);
     } else if (event.key === "Escape") {
       event.preventDefault();
-      onClose();
+      closePalette();
     }
   };
 
